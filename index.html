@@ -294,10 +294,11 @@ textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid var(--li
   <div class="small" id="syncinfo" style="margin:0 0 12px">ข้อมูลในเครื่องนี้เท่านั้น</div>
   <div class="kpis" id="kpis"></div>
   <div class="grid2">
+    <div class="card"><h3>สินค้าที่ลูกค้าอยากให้ร้านมีเพิ่ม</h3><div class="small" style="margin:-4px 0 8px">จากแบบสอบถามท้ายการช้อปปิ้ง ข้อ 3</div><div class="bars" id="b-want"></div></div>
+    <div class="card"><h3>ค้นหาแล้วไม่พบในร้าน</h3><div class="small" style="margin:-4px 0 8px">คำค้นหาที่ไม่มีสินค้าในสาขา</div><div class="bars" id="b-miss"></div></div>
     <div class="card"><h3>ค้นหา เทียบกับ ซื้อจริง</h3><div class="legend"><span><i class="s1"></i>ค้นหา</span><span><i class="s2"></i>ซื้อจริง</span></div><div class="bars" id="b-intent"></div></div>
     <div class="card"><h3>เหตุผลที่ไม่ซื้อ</h3><div class="bars" id="b-why"></div></div>
     <div class="card wide"><h3>แผนที่ความต้องการในร้าน</h3><div class="small">ขนาดวง = จำนวนการค้นหา · สีเข้ม = อัตราซื้อต่ำ</div><svg id="heat" viewBox="-2 -2 64 44"></svg></div>
-    <div class="card"><h3>สินค้าที่ลูกค้าหาไม่พบ</h3><div class="bars" id="b-miss"></div></div>
     <div class="card"><h3>ปัญหาที่พบ</h3><div class="bars" id="b-prob"></div></div>
     <div class="card"><h3>ความพึงพอใจ</h3><div class="bars" id="b-sat"></div></div>
     <div class="card"><h3>รีวิวสินค้า</h3><div id="b-rev"></div></div>
@@ -975,13 +976,13 @@ function heat(intent){
 function renderDash(){
   const S = mixSample ? BASE : {scans:0,feedback:0,intent:{},why:{},miss:{},prob:{},sat:{}};
   const intent = {}; for(const k in S.intent) intent[k]=[...S.intent[k]];
-  const why = {...S.why}, miss = {...S.miss}, prob = {...S.prob}, sat = {...S.sat};
+  const why = {...S.why}, miss = {...S.miss}, prob = {...S.prob}, sat = {...S.sat}, want = {};
   let scans = S.scans, fbs = S.feedback, notFound = Object.values(S.miss).reduce((a,b)=>a+b,0);
   const ev = [...live].sort((a,b)=>a.t-b.t);
   for(const e of ev){
     if(e.type==='scan') scans++;
     if(e.type==='search'){ if(e.found && e.cat){ intent[e.cat] = intent[e.cat]||[0,0]; intent[e.cat][0]++; } else if(!e.found){ add(miss, e.q); notFound++; } }
-    if(e.type==='feedback'){ fbs++; (e.items||[]).forEach(i=>{ intent[i.cat]=intent[i.cat]||[0,0]; if(i.bought) intent[i.cat][1]++; else if(i.why) add(why,i.why); }); (e.probs||[]).forEach(p=>add(prob,p)); if(e.sat) add(sat,e.sat); (e.wants||[]).forEach(w=>add(miss,w)); }
+    if(e.type==='feedback'){ fbs++; (e.items||[]).forEach(i=>{ intent[i.cat]=intent[i.cat]||[0,0]; if(i.bought) intent[i.cat][1]++; else if(i.why) add(why,i.why); }); (e.probs||[]).forEach(p=>add(prob,p)); if(e.sat) add(sat,e.sat); (e.wants||[]).forEach(w=>{ add(want,w); notFound++; }); }
   }
   const iRows = Object.entries(intent).map(([k,v])=>[k,v[0],v[1]]).sort((a,b)=>b[1]-a[1]).slice(0,8);
   const iMax = Math.max(1,...iRows.map(r=>Math.max(r[1],r[2])));
@@ -994,9 +995,11 @@ function renderDash(){
   $('kpis').innerHTML = K.map(k=>`<div class="kpi"><span class="small">${k[0]}</span><b>${esc(k[1])}</b></div>`).join('');
   bars('b-intent', iRows, iMax, r=>r[1]? Math.round(r[2]/r[1]*100)+'%':'–');
   const top = o => Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,6);
-  const w = top(why), m = top(miss), p = top(prob);
+  const w = top(why), m = top(miss), p = top(prob), wa = top(want);
   bars('b-why', w, Math.max(1,...w.map(r=>r[1])));
   bars('b-miss', m, Math.max(1,...m.map(r=>r[1])));
+  bars('b-want', wa, Math.max(1,...wa.map(r=>r[1])));
+  if(!wa.length) $('b-want').innerHTML = '<p class="small">ยังไม่มีคำตอบ</p>';
   bars('b-prob', p, Math.max(1,...p.map(r=>r[1])));
   const sRows = [5,4,3,2,1].map(k=>[FACES[k-1][1]+' ('+k+')', sat[k]||0]);
   bars('b-sat', sRows, Math.max(1,...sRows.map(r=>r[1])));
