@@ -190,6 +190,20 @@ textarea{border-color:transparent;background:light-dark(#f4f6f9,#182838);border-
 #welcome h1{font-size:40px}
 .feat span.ic{background:rgba(255,138,61,.22);color:#ffb38a}
 @media(prefers-reduced-motion:reduce){.confetti{display:none}}
+
+.stars{color:#f5a524;letter-spacing:1px;font-size:15px;white-space:nowrap}
+.rate{display:flex;align-items:center;gap:6px;font-size:13px}
+.rvbtn{min-height:38px;font-size:14px;margin-top:4px;background:var(--soft);border-color:transparent;color:var(--acc);font-weight:700;border-radius:99px}
+#rv{position:absolute;inset:0;z-index:20;background:rgba(10,25,45,.45);display:none;align-items:flex-end}
+#rv.on{display:flex}
+#rv .box{background:var(--card);width:100%;max-height:86%;overflow:auto;border-radius:26px 26px 0 0;padding:8px 18px 100px}
+.rvhead{display:flex;gap:14px;align-items:center;margin:6px 0 10px}
+.rvhead .big{font:600 44px/1 Kanit,sans-serif}
+.pick{display:flex;gap:6px;margin:8px 0}
+.pick button{width:48px;height:48px;padding:0;border-radius:14px;font-size:26px;color:#c9d1db;background:light-dark(#f4f6f9,#182838);border-color:transparent}
+.pick button.on{color:#f5a524}
+.rvitem{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.rvitem .small{display:block}
 </style>
 </head>
 <body>
@@ -238,10 +252,11 @@ textarea{border-color:transparent;background:light-dark(#f4f6f9,#182838);border-
       <div class="in">
       <div class="chips wrap" id="cats"></div>
       <div id="cmp"></div>
-      <p class="small">ราคา แบรนด์ และโปรโมชันในเดโมนี้เป็นข้อมูลสมมติ</p>
+      <p class="small">ราคา แบรนด์ โปรโมชัน และรีวิวที่ติดป้าย "ตัวอย่าง" ในเดโมนี้เป็นข้อมูลสมมติ</p>
       </div>
     </div>
   </section>
+  <div id="rv" role="dialog" aria-modal="true" aria-label="รีวิวสินค้า"><div class="box" id="rvbox"></div></div>
 
   <!-- FEEDBACK -->
   <section class="screen" id="s-feedback">
@@ -310,6 +325,7 @@ textarea{border-color:transparent;background:light-dark(#f4f6f9,#182838);border-
     <div class="card"><h3>ค้นหาแล้วไม่เจอ / อยากให้มี</h3><div class="bars" id="b-miss"></div></div>
     <div class="card"><h3>ปัญหาที่ลูกค้าเจอ</h3><div class="bars" id="b-prob"></div></div>
     <div class="card"><h3>ความพึงพอใจ</h3><div class="bars" id="b-sat"></div></div>
+    <div class="card"><h3>รีวิวสินค้าจากลูกค้า</h3><div class="small">ดาวเฉลี่ยและความเห็นล่าสุด (ข้อมูลสด)</div><div id="b-rev"></div></div>
     <div class="card"><h3>กิจกรรมล่าสุด</h3><div class="feed" id="feed"><div class="small">ยังไม่มีข้อมูลสด ลองใช้หน้าลูกค้าดู</div></div></div>
   </div>
   <p class="small">ข้อมูลตัวอย่างเป็นตัวเลขสมมติเพื่อการสาธิต ข้อมูลสดมาจากทุกคนที่แตะหรือสแกนเข้าหน้าลูกค้า (ไม่ระบุตัวตน)</p>
@@ -448,7 +464,7 @@ function log(ev){
 let pullT = null, pulling = false;
 async function pull(){
   if(!SHEET_URL || pulling) return; pulling = true;
-  try{ const r = await fetch(SHEET_URL + '?t=' + Date.now()); const d = await r.json(); if(Array.isArray(d)){ live = d; $('syncinfo').textContent = 'ข้อมูลสดจาก Google Sheet · อัปเดต ' + new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); if(view==='dash') renderDash(); } }
+  try{ const r = await fetch(SHEET_URL + '?t=' + Date.now()); const d = await r.json(); if(Array.isArray(d)){ live = d; if($('s-compare').classList.contains('on') && view==='app'){ renderCmpNoLog(); if($('rv').classList.contains('on')) drawRv(); } $('syncinfo').textContent = 'ข้อมูลสดจาก Google Sheet · อัปเดต ' + new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); if(view==='dash') renderDash(); } }
   catch(e){ $('syncinfo').textContent = 'เชื่อมต่อ Google Sheet ไม่ได้ ลองใหม่อัตโนมัติ'; }
   pulling = false;
 }
@@ -750,11 +766,75 @@ function renderCmp(){
     <span class="price">${p.price}<small style="font-size:15px"> บาท</small></span><span class="small">${esc(p.unit)}</span>
     ${p.promo?`<span class="promo">${esc(p.promo)}</span>`:''}
     <span class="ben"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--ok)"><path d="M5 12l5 5L20 7"/></svg>${esc(p.ben)}</span>
-    <span class="small">${esc(where(p))}</span><button class="navbtn" data-id="${p.id}">นำทาง</button>
+    ${rateHTML(p.id)}
+    <span class="small">${esc(where(p))}</span><button class="rvbtn" data-rv="${p.id}">รีวิว & ให้ดาว</button><button class="navbtn" data-id="${p.id}">นำทาง</button>
   </div>`).join('')}</div>`;
   $('cmp').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{ $('welcome').style.display='none'; show('map'); navTo(P.find(x=>x.id===b.dataset.id)); });
+  $('cmp').querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>openRv(b.dataset.rv));
   log({type:'compare', cat:curCat});
+  if(SHEET_URL && !cmpQuiet) pull();
 }
+let cmpQuiet = false;
+function renderCmpNoLog(){ const c = consentOK; consentOK = false; cmpQuiet = true; try{ renderCmp(); } finally { consentOK = c; cmpQuiet = false; } }
+
+/* ---------- reviews (stars + comments) ---------- */
+// sample reviews are made-up demo data and are labelled "ตัวอย่าง" on screen
+const SAMPLE_RV = {
+  m1:[[5,'รสชาติมัน กลมกล่อม ซื้อประจำ'],[4,'โปร 2 กล่องคุ้มดี']],
+  m2:[[4,'ราคาถูก รสชาติโอเค'],[3,'จืดไปนิด']],
+  m3:[[5,'ดื่มแล้วไม่ท้องอืด เหมาะกับคนแพ้แลคโตส'],[4,'แพงไปหน่อยแต่อร่อย']],
+  s2:[[5,'กลิ่นหอมสมุนไพร หนังศีรษะไม่แห้ง'],[4,'ลด 20% คุ้มมาก']],
+  s3:[[4,'รังแคลดลงใน 2 สัปดาห์']],
+  d2:[[5,'1 แถม 1 คุ้ม กลิ่นมะนาวหอม'],[4,'ล้างคราบมันได้ดี']],
+  r1:[[5,'ข้าวหอม นุ่ม หุงขึ้นหม้อ']],
+  c1:[[4,'กรอบอร่อย ซื้อ 3 ซองคุ้ม']],
+  i1:[[5,'เนื้อเนียน หวานกำลังดี']]
+};
+const myRv = [];
+function reviews(pid){
+  const out = (SAMPLE_RV[pid]||[]).map(([stars,text])=>({stars,text,sample:true}));
+  const seen = new Set();
+  [...live, ...myRv].forEach(e=>{ if(e.type==='compare' && e.pid===pid && e.stars){ const k=e.sid+e.t; if(seen.has(k)) return; seen.add(k); out.push({stars:+e.stars, text:e.text||'', t:e.t}); } });
+  return out.sort((a,b)=>(b.t||0)-(a.t||0));
+}
+const starTxt = n => '★★★★★'.slice(0,Math.round(n)) + '☆☆☆☆☆'.slice(0,5-Math.round(n));
+function rateHTML(pid){
+  const r = reviews(pid); if(!r.length) return '<span class="rate small">ยังไม่มีรีวิว</span>';
+  const avg = r.reduce((a,x)=>a+x.stars,0)/r.length;
+  return `<span class="rate"><span class="stars">${starTxt(avg)}</span><b>${avg.toFixed(1)}</b><span class="small">(${r.length})</span></span>`;
+}
+let rvPid = null, rvStars = 0;
+function openRv(pid){ rvPid = pid; rvStars = 0; drawRv(); $('rv').classList.add('on'); }
+function drawRv(){
+  const p = P.find(x=>x.id===rvPid), r = reviews(rvPid);
+  const avg = r.length ? r.reduce((a,x)=>a+x.stars,0)/r.length : 0;
+  const keep = $('rvtext') ? $('rvtext').value : '';
+  $('rvbox').innerHTML = `<div class="handle"></div>
+    <div class="rvhead"><div style="width:52px;height:70px;flex:none">${art(p)}</div><div style="flex:1"><b>${esc(p.brand)}</b> ${esc(p.name)}<div class="rate"><span class="big">${avg?avg.toFixed(1):'–'}</span><div><span class="stars">${starTxt(avg)}</span><span class="small" style="display:block">${r.length} รีวิว</span></div></div></div><button id="rvclose" aria-label="ปิด" style="border:0;background:none"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="card" style="box-shadow:none;background:light-dark(#f7f9fb,#101d2b)">
+      <b>ให้ดาวสินค้านี้</b>
+      <div class="pick" id="rvpick">${[1,2,3,4,5].map(n=>`<button data-n="${n}" class="${n<=rvStars?'on':''}" aria-label="${n} ดาว">★</button>`).join('')}</div>
+      <textarea id="rvtext" placeholder="เขียนความเห็น เช่น รสชาติ คุ้มราคาไหม"></textarea>
+      <button class="pri" id="rvsend" style="margin-top:10px" ${rvStars?'':'disabled'}>ส่งรีวิว</button>
+      <div class="small" id="rvmsg" style="margin-top:6px"></div>
+    </div>
+    <h3 style="margin-top:6px">รีวิวจากลูกค้า</h3>
+    ${r.length ? r.map(x=>`<div class="rvitem"><span class="stars">${starTxt(x.stars)}</span> ${x.sample?'<span class="tag" style="background:light-dark(#eef2f6,#1b2b3d);color:var(--mute)">ตัวอย่าง</span>':''}${x.t?`<span class="small">${new Date(x.t).toLocaleDateString('th-TH',{day:'numeric',month:'short'})}</span>`:''}<div>${esc(x.text||'(ให้ดาวอย่างเดียว)')}</div></div>`).join('') : '<p class="small">ยังไม่มีรีวิว เป็นคนแรกที่รีวิวสินค้านี้</p>'}`;
+  $('rvtext').value = keep;
+  $('rvclose').onclick = () => $('rv').classList.remove('on');
+  $('rvpick').onclick = e => { const b=e.target.closest('button'); if(!b) return; rvStars=+b.dataset.n; $('rvpick').querySelectorAll('button').forEach(x=>x.classList.toggle('on', +x.dataset.n<=rvStars)); $('rvsend').disabled=false; };
+  $('rvsend').onclick = () => {
+    if(!consentOK){ $('rvmsg').textContent = 'กรุณากด "ยินยอม" และ "เริ่มช้อป" ที่หน้าแผนที่ก่อน จึงจะส่งรีวิวได้'; return; }
+    const text = $('rvtext').value.trim().slice(0,200);
+    const ev = {type:'compare', cat:p.cat, pid:p.id, stars:rvStars, text};
+    log(ev); myRv.push({...ev, sid, t:Date.now()});
+    $('rvtext').value=''; rvStars=0; drawRv(); renderCmpQuiet();
+    $('rvmsg').textContent = 'ขอบคุณสำหรับรีวิว!';
+  };
+}
+$('rv').addEventListener('click', e => { if(e.target.id==='rv') $('rv').classList.remove('on'); });
+function renderCmpQuiet(){ const y = $('s-compare').scrollTop; renderCmpNoLog(); $('s-compare').scrollTop = y; }
+
 $('cats').onclick = e => { const b=e.target.closest('button'); if(b){ curCat=b.dataset.c; renderCmp(); } };
 
 const faceSVG = v => { const m = {1:'M8 17 Q12 13 16 17',2:'M8 16 Q12 14 16 16',3:'M8 15 H16',4:'M8 14 Q12 17 16 14',5:'M7 13 Q12 19 17 13'}[v]; return `<svg viewBox="0 0 24 24" class="i"><circle cx="12" cy="12" r="10"/><circle cx="9" cy="9.5" r=".8" fill="currentColor"/><circle cx="15" cy="9.5" r=".8" fill="currentColor"/><path d="${m}"/></svg>`; };
@@ -860,9 +940,13 @@ function renderDash(){
   const sRows = [5,4,3,2,1].map(k=>[FACES[k-1][1]+' ('+k+')', sat[k]||0]);
   bars('b-sat', sRows, Math.max(1,...sRows.map(r=>r[1])));
   heat(intent);
+  const rv = {}; ev.filter(e=>e.type==='compare'&&e.stars).forEach(e=>{ (rv[e.pid]=rv[e.pid]||[]).push(e); });
+  const rrows = Object.entries(rv).map(([pid,list])=>{ const p=P.find(x=>x.id===pid); const avg=list.reduce((a,e)=>a+ +e.stars,0)/list.length; const last=list.filter(e=>e.text).slice(-2).reverse(); return `<div class="rvitem"><b>${esc(p?p.brand+' '+p.name:pid)}</b> <span class="stars">${starTxt(avg)}</span> <b>${avg.toFixed(1)}</b> <span class="small" style="display:inline">(${list.length} รีวิว)</span>${last.map(e=>`<div class="small">“${esc(e.text)}”</div>`).join('')}</div>`; }).join('');
+  $('b-rev').innerHTML = rrows || '<p class="small">ยังไม่มีรีวิว ลองให้ดาวในหน้าเปรียบเทียบสินค้า</p>';
   const name = {scan:'เข้าใช้งาน (QR/NFC)', search:'ค้นหา', navigate:'นำทาง', compare:'เปรียบเทียบ', feedback:'ส่งแบบสอบถาม'};
+  const nm2 = e => e.type==='compare'&&e.stars ? 'รีวิว '+'★'.repeat(+e.stars||0)+' ' : null;
   const recent = ev.slice(-30).reverse();
-  if(recent.length) $('feed').innerHTML = recent.map(e=>`<div><span class="small">${new Date(e.t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'})} · ${esc(e.sid||'')}</span><br>${esc(name[e.type]||e.type)} ${e.q?'"'+esc(e.q)+'"'+(e.found?'':' (ไม่เจอ)'):''}${e.cat&&!e.q?esc(e.cat):''}${e.type==='feedback'?' · พอใจ '+esc(e.sat)+'/5':''}</div>`).join('');
+  if(recent.length) $('feed').innerHTML = recent.map(e=>`<div><span class="small">${new Date(e.t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'})} · ${esc(e.sid||'')}</span><br>${esc(nm2(e)||name[e.type]||e.type)} ${e.q?'"'+esc(e.q)+'"'+(e.found?'':' (ไม่เจอ)'):''}${e.cat&&!e.q?esc(e.cat):''}${e.type==='feedback'?' · พอใจ '+esc(e.sat)+'/5':''}</div>`).join('');
 }
 
 /* ===================== VIEWS ===================== */
