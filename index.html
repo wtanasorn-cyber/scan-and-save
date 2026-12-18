@@ -6,204 +6,183 @@
 <title>Scan & Save demo</title>
 <meta name="claude:search" content="A mobile web demo of a QR and NFC shopping helper for a supermarket. Shoppers search for a product and get a 3D store map with a route and step-by-step directions like Google Maps, compare similar products by price, promotion and benefits, then answer a short feedback form for a coupon. A brand dashboard shows searches versus purchases, a store heatmap, items shoppers could not find, problems and satisfaction.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&family=Kanit:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0b1420);--card:light-dark(#fff,#14212f);--ink:light-dark(#0f1d2c,#e9eef4);--mute:light-dark(#5b6b7c,#9fb0c2);--line:light-dark(#e1e6ec,#24364b);--blue:#12355b;--blue2:light-dark(#12355b,#8cbcf0);--nav:#1a73e8;--acc:#ff6b2c;--ok:#1e9e6a;--soft:light-dark(#fff1ea,#2b1b12);--sh:0 6px 24px rgba(10,30,60,.16)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#f4f5f7;--card:#fff;--ink:#14171c;--mute:#646b75;--faint:#8b929b;--line:#e5e7eb;--brand:#0b6e4f;--brand2:#0a5c42;--brandsoft:#e7f3ee;--nav:#1a73e8;--sale:#d92d20;--salesoft:#fdecea;--star:#f5a524;--blue:#0b6e4f;--blue2:#0b6e4f;--acc:#0b6e4f;--ok:#0b6e4f;--soft:#e7f3ee;--sh:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.08)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans Thai","IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 14px}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;width:100%;min-height:52px;font-size:17px}
-.pri:disabled{opacity:.45;cursor:default}
-.navbtn{background:var(--nav);border-color:var(--nav);color:#fff;font-weight:700}
-h1,h2,h3{line-height:1.15;margin:0 0 8px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 14px;font-weight:500}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--nav);outline-offset:2px}
+h1,h2,h3{line-height:1.25;margin:0 0 6px;font-weight:600}
+h2{font-size:20px}h3{font-size:16px}
 .small{font-size:13px;color:var(--mute)}
-svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pri{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;width:100%;min-height:50px;font-size:16px;border-radius:12px}
+.pri:active{background:var(--brand2)}
+.pri:disabled{background:#c9ced4;border-color:#c9ced4;cursor:default}
+.navbtn{background:var(--nav);border-color:var(--nav);color:#fff;font-weight:600}
+.ghost{background:transparent;border-color:var(--line)}
+.tag{display:inline-block;background:var(--salesoft);color:var(--sale);font-weight:600;border-radius:4px;padding:0 5px;font-size:12px}
 
-/* ---------- phone app ---------- */
+/* app shell */
 #app{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;position:relative;background:var(--bg);overflow:hidden}
 .screen{flex:1;display:none;overflow:auto;position:relative}
 .screen.on{display:block}
-#s-map.on{display:block;overflow:hidden}
-#gl{position:absolute;inset:0;background:#dfe6ee}
+#s-map.on{overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+.tabs button{border:0;border-radius:0;background:none;font-size:12px;padding:6px 4px 4px;color:var(--faint);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;font-weight:500}
+.tabs button.on{color:var(--brand)}
+.tabs button.on svg{stroke-width:2.2}
+.appbar{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:14px 16px 12px}
+.appbar h2{margin:0;font-size:19px}
+.appbar .small{margin-top:1px}
+.in{padding:12px 16px 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+
+/* map */
+#gl{position:absolute;inset:0;background:#eceef1}
 #gl canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.lb{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;will-change:transform}
+.lb-area{font-size:12px;font-weight:600;color:#2b3036;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff}
+.lb-aisle{display:flex;flex-direction:column;align-items:center;gap:1px}
+.lb-aisle b{width:22px;height:22px;border-radius:6px;background:#1f2937;color:#fff;font-size:12px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.lb-aisle span{font-size:11px;font-weight:600;color:#3b4148;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff}
+.lb-small{font-size:10px;font-weight:600;color:#5b626b;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.lb-me{background:#fff;color:#1a73e8;font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.2);transform:translate(-50%,-150%)}
+.lb-pin{background:#fff;border-radius:8px;padding:5px 10px;box-shadow:0 2px 10px rgba(0,0,0,.2);font-size:12px;line-height:1.3;transform:translate(-50%,-100%)}
+.lb-pin b{display:block;font-size:13px}
+.lb-pin:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:#fff;border-bottom:0}
+.lb-entr{background:#0b6e4f;color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px}
 .float{position:absolute;left:12px;right:12px;top:12px;z-index:3}
-.sbar{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:28px;box-shadow:var(--sh);padding:4px 6px 4px 14px;min-height:52px}
-.sbar input{flex:1;border:0;background:none;font-size:16px;outline:none;min-height:44px}
-.sbar .logo{width:30px;height:30px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
-.sbar button{border:0;background:none;min-width:44px;padding:0;display:grid;place-items:center;color:var(--mute)}
-.chips{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.sbar{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:12px;box-shadow:var(--sh);padding:4px 4px 4px 12px;min-height:50px}
+.sbar input{flex:1;border:0;background:none;font-size:16px;outline:none;min-height:42px}
+.sbar input::placeholder{color:var(--faint)}
+.sbar>svg{color:var(--faint)}
+.sbar button{border:0;background:none;min-width:40px;min-height:40px;padding:0;display:grid;place-items:center;color:var(--mute)}
+.storeline{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);margin:8px 2px 0}
+.storeline i{width:7px;height:7px;border-radius:50%;background:#16a34a}
+.chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
-.chip{min-height:38px;border-radius:99px;font-size:14px;padding:6px 14px;white-space:nowrap;flex:none;box-shadow:0 2px 8px rgba(10,30,60,.1)}
-.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
-.wrap{flex-wrap:wrap;overflow:visible}.wrap .chip{box-shadow:none}
-.fabs{position:absolute;right:12px;z-index:3;display:flex;flex-direction:column;gap:10px;transition:bottom .25s}
-.fab{width:48px;height:48px;border-radius:50%;border:0;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;padding:0;font-weight:700;font-size:14px;color:var(--blue2)}
-.sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(10,30,60,.18);padding:6px 16px 14px;max-height:46%;overflow:auto;transition:transform .25s}
-.handle{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.chip{min-height:34px;border-radius:8px;font-size:13px;padding:4px 12px;white-space:nowrap;flex:none;background:var(--card);border:1px solid var(--line);font-weight:500;color:#30363d}
+.float .chip{border-color:transparent;box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.wrap{flex-wrap:wrap;overflow:visible}
+.fabs{position:absolute;right:12px;z-index:3;display:flex;flex-direction:column;gap:8px;transition:bottom .2s}
+.fab{width:44px;height:44px;border-radius:10px;border:0;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;padding:0;font-weight:600;font-size:13px;color:#30363d}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--card);border-radius:16px 16px 0 0;box-shadow:0 -2px 16px rgba(16,24,40,.12);padding:4px 16px 14px;max-height:48%;overflow:auto}
+.handle{width:36px;height:4px;border-radius:2px;background:#d4d7dc;margin:6px auto 10px}
+.shtitle{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
 .res{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .res:first-of-type{border-top:0}
-.res .t{flex:1}
-.res .go{min-height:40px;padding:4px 12px;font-size:14px}
-.tag{display:inline-block;background:var(--soft);color:var(--acc);font-weight:700;border-radius:6px;padding:0 6px;font-size:13px}
-.eta{display:flex;align-items:baseline;gap:10px}
-.eta b{font-size:26px;color:var(--ok)}
-.steps{list-style:none;padding:0;margin:10px 0;display:grid;gap:2px}
-.steps li{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
-.steps li:first-child{border-top:0}
-.steps .n{width:30px;height:30px;border-radius:50%;background:light-dark(#e8f0fe,#1c2f48);color:var(--nav);display:grid;place-items:center;flex:none}
-.steps li.end .n{background:var(--acc);color:#fff}
-.row2{display:flex;gap:8px;margin-top:6px}.row2 button{flex:1}
-details.route summary{cursor:pointer;color:var(--nav);font-weight:500;padding:6px 0;min-height:36px;list-style:none}
+.res .t{flex:1;line-height:1.35}
+.res .go{min-height:36px;padding:4px 14px;font-size:13px;border-radius:8px}
+.eta{display:flex;align-items:baseline;gap:8px}
+.eta b{font-size:24px;font-weight:600;color:var(--ink)}
+.dest{display:flex;gap:10px;align-items:center;background:#f6f7f9;border-radius:10px;padding:10px 12px;margin:10px 0 4px;font-size:14px}
+.dest .n{width:26px;height:26px;border-radius:50%;background:var(--nav);color:#fff;display:grid;place-items:center;flex:none}
+details.route summary{cursor:pointer;color:var(--nav);font-weight:500;padding:8px 0;font-size:14px;list-style:none}
 details.route summary::-webkit-details-marker{display:none}
-.dest{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:12px;padding:8px 12px;margin:8px 0 2px}
-.dest .n{width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;flex:none}
-.toast{position:absolute;left:50%;top:132px;transform:translateX(-50%);background:var(--blue);color:#fff;border-radius:99px;padding:6px 14px;font-size:14px;z-index:5;box-shadow:var(--sh);white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none}
-.toast.on{opacity:1}
-#nogl{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:40px;color:#334}
+.steps{list-style:none;padding:0;margin:0 0 6px}
+.steps li{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.steps .n{width:24px;height:24px;border-radius:50%;background:#e8f0fe;color:var(--nav);display:grid;place-items:center;flex:none;font-size:12px;font-weight:600}
+.row2{display:flex;gap:8px;margin-top:8px}.row2 button{flex:1;min-height:44px}
+.toast{display:none}
+#nogl{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:40px;color:var(--mute)}
 
-/* welcome overlay */
-#welcome{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(to bottom,rgba(18,53,91,.15),rgba(18,53,91,.92) 55%)}
-#welcome .box{padding:24px 20px 28px;color:#fff}
-#welcome h1{font-size:34px;margin-bottom:4px}
-.store{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.15);border-radius:99px;padding:4px 12px 4px 4px;font-size:14px;margin-bottom:14px}
-.store i{width:26px;height:26px;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:12px}
-.feat{display:grid;gap:10px;margin:16px 0}
-.feat div{display:flex;gap:12px;align-items:center}
-.feat span.ic{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none}
-.consent{display:flex;gap:10px;align-items:flex-start;margin:6px 0 14px;font-size:14px;color:#dbe7f5}
-.consent input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--acc)}
+/* welcome */
+#welcome{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(to bottom,rgba(244,245,247,0) 0%,rgba(244,245,247,.6) 30%,rgba(244,245,247,1) 52%)}
+#welcome .box{padding:20px 20px 24px}
+.brandrow{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.mark{width:40px;height:40px;border-radius:10px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;letter-spacing:-.02em;flex:none}
+.brandrow b{display:block;font-size:15px;line-height:1.2}
+#welcome h1{font-size:26px;margin-bottom:4px}
+.feat{display:grid;gap:0;margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px}
+.feat div{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.feat div:first-child{border-top:0}
+.feat svg{color:var(--brand)}
+.consent{display:flex;gap:10px;align-items:flex-start;margin:4px 0 14px;font-size:13px;color:var(--mute)}
+.consent input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--brand)}
+.consent a{color:var(--nav)}
 
-/* tabs */
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
-.tabs button{border:0;border-radius:0;background:none;font-size:13px;padding:6px 4px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:60px}
-.tabs button.on{color:var(--acc);font-weight:700}
+/* compare */
+.prod{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.pc{border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card);display:flex;flex-direction:column;gap:2px;position:relative}
+.pc.best{border-color:var(--brand)}
+.pc .art{height:120px;display:grid;place-items:center;background:#f6f7f9;border-radius:10px;margin-bottom:8px}
+.pc .art svg{height:100px;width:auto}
+.badge{position:absolute;top:16px;left:16px;background:var(--brand);color:#fff;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:600}
+.pc b{font-weight:600;font-size:14px}
+.price{font-size:20px;font-weight:700;line-height:1.2;margin-top:4px}
+.promo{background:var(--salesoft);color:var(--sale);border-radius:4px;padding:1px 6px;font-size:12px;font-weight:600;align-self:flex-start}
+.ben{font-size:12px;color:var(--mute);display:flex;gap:4px;align-items:center}
+.pcb{display:flex;gap:6px;margin-top:8px}
+.pcb button{flex:1;min-height:36px;font-size:13px;padding:4px 6px;border-radius:8px}
+.rvbtn{background:var(--card);color:var(--ink)}
+.stars{color:var(--star);letter-spacing:0;font-size:13px;white-space:nowrap}
+.rate{display:flex;align-items:center;gap:4px;font-size:12px}
+#rv{position:absolute;inset:0;z-index:20;background:rgba(16,24,40,.4);display:none;align-items:flex-end}
+#rv.on{display:flex}
+#rv .box{background:var(--card);width:100%;max-height:88%;overflow:auto;border-radius:16px 16px 0 0;padding:4px 16px 28px}
+.rvhead{display:flex;gap:12px;align-items:center;margin:4px 0 12px}
+.rvhead .big{font-size:36px;font-weight:700;line-height:1}
+.pick{display:flex;gap:4px;margin:6px 0 10px}
+.pick button{width:44px;height:44px;padding:0;border:0;font-size:30px;line-height:1;color:#d5d9de;background:none}
+.pick button.on{color:var(--star)}
+.rvitem{padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.rvitem .small{margin-left:6px}
+.stag{font-size:11px;color:var(--faint);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:6px}
+textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font-size:15px;resize:vertical}
 
-/* pages */
-.page{padding:16px 16px 28px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
-.prod{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
-.pc{border:2px solid var(--line);border-radius:18px;padding:12px;background:var(--card);display:flex;flex-direction:column;gap:3px;position:relative}
-.pc.best{border-color:var(--acc)}
-.pc .art{height:110px;display:grid;place-items:center;background:light-dark(#f4f6f9,#0f1a27);border-radius:12px;margin-bottom:6px}
-.pc .art svg{height:96px;width:auto}
-.badge{position:absolute;top:10px;right:10px;background:var(--acc);color:#fff;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700}
-.price{font-size:24px;font-weight:700;line-height:1.1}
-.promo{background:var(--soft);color:var(--acc);border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700;align-self:flex-start}
-.ben{font-size:13px;display:flex;gap:4px;align-items:center}
-.pc button{margin-top:6px;min-height:40px;font-size:14px}
-.faces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.faces button{font-size:12px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
-.faces svg{width:30px;height:30px}
-.faces button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
-textarea{width:100%;min-height:76px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px;font-size:16px;margin-top:8px}
+/* survey + coupon */
+.qh{display:flex;gap:8px;align-items:baseline}
+.qh i{font-style:normal;color:var(--faint);font-size:13px;font-weight:600}
+.faces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
+.faces button{font-size:11px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:10px;color:var(--mute)}
+.faces svg{width:28px;height:28px}
+.faces button.on{background:var(--brandsoft);border-color:var(--brand);color:var(--brand)}
+.wrap .chip.on,#probs .chip.on,.why .chip.on{background:var(--brandsoft);border-color:var(--brand);color:var(--brand)}
 .buy{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
-.seg{display:flex;gap:6px}.seg button{min-height:38px;font-size:14px;padding:4px 12px}
-.seg button.on{background:var(--ok);border-color:var(--ok);color:#fff}
-.seg button.no.on{background:#c0392b;border-color:#c0392b}
-.prog{display:flex;gap:6px;margin:6px 0 14px}.prog i{flex:1;height:6px;border-radius:3px;background:var(--line)}.prog i.on{background:var(--acc)}
-.coupon{background:var(--acc);color:#fff;border-radius:22px;padding:22px 20px;text-align:center;position:relative;overflow:hidden}
-.coupon:before,.coupon:after{content:"";position:absolute;top:62%;width:28px;height:28px;border-radius:50%;background:var(--bg)}
-.coupon:before{left:-14px}.coupon:after{right:-14px}
-.coupon .big{font-size:52px;font-weight:700;line-height:1;margin:6px 0}
-.code{background:#fff;color:#111;border-radius:14px;padding:12px;margin-top:18px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{min-height:34px;font-size:13px;padding:2px 12px;border:0;border-radius:0}
+.seg button.on{background:var(--brand);color:#fff}
+.seg button.no.on{background:#4b5563}
+.prog{display:flex;gap:4px;margin:10px 0 0}.prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}.prog i.on{background:var(--brand)}
+.coupon{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:4px}
+.coupon .top{background:var(--brand);color:#fff;padding:18px 18px 16px}
+.coupon .big{font-size:40px;font-weight:700;line-height:1.1;margin:2px 0}
+.coupon .bot{padding:16px 18px;text-align:center;border-top:2px dashed var(--line)}
+.code b{font-size:15px;letter-spacing:.12em}
+.okline{display:flex;gap:10px;align-items:center;background:var(--brandsoft);color:var(--brand);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:500;margin-bottom:12px}
+.textbtn{border:0;background:none;color:var(--mute);font-size:13px;width:100%;margin-top:8px}
 
-/* ---------- dashboard ---------- */
-#dash{display:none;max-width:1240px;margin:0 auto;padding:20px 16px 40px}
-.dhead{background:var(--blue);color:#fff;margin:-20px -16px 20px;padding:26px 16px}
-.dhead h1{font-size:clamp(26px,4vw,42px)}
+/* dashboard */
+#dash{display:none;max-width:1240px;margin:0 auto;padding:0 16px 40px}
+.dhead{background:var(--card);border-bottom:1px solid var(--line);margin:0 -16px 16px;padding:18px 16px}
+.dhead .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.dhead h1{font-size:clamp(20px,2.6vw,28px);margin:4px 0 0}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
-.kpi b{display:block;font-size:34px;line-height:1.1;color:var(--blue2)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
-.bars .r{display:grid;grid-template-columns:8em minmax(0,1fr) 3.5em;gap:8px;align-items:center;margin:8px 0;font-size:14px}
-.track{background:light-dark(#edf1f5,#1b2b3d);border-radius:6px;height:22px;position:relative;overflow:hidden}
-.track span{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
-.s1{background:#9db8d6}.s2{background:var(--acc)}
-.legend{display:flex;gap:14px;font-size:13px;color:var(--mute)}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-.feed{max-height:340px;overflow:auto;font-size:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi b{display:block;font-size:28px;font-weight:700;line-height:1.2;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px}
+.bars .r{display:grid;grid-template-columns:8em minmax(0,1fr) 3.5em;gap:8px;align-items:center;margin:8px 0;font-size:13px}
+.track{background:#f0f2f4;border-radius:4px;height:18px;position:relative;overflow:hidden}
+.track span{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.s1{background:#b9c3cf}.s2{background:var(--brand)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.feed{max-height:340px;overflow:auto;font-size:13px}
 .feed div{padding:6px 0;border-top:1px solid var(--line)}
-.toggle{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
-.toggle button{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3);min-height:38px}
-.toggle button.on{background:#fff;color:var(--blue)}
+.toggle{display:flex;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.toggle button{border:0;border-radius:0;min-height:34px;font-size:13px;background:var(--card)}
+.toggle button.on{background:var(--ink);color:#fff}
 .wide{grid-column:1/-1}
 #heat{width:100%;height:auto;display:block;color:var(--ink)}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;margin-right:6px}
 #qrv{display:none;text-align:center;padding:30px 16px}
-#qrbox{display:inline-block;background:#fff;padding:16px;border-radius:16px;margin:16px 0}
-.live{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2ecc71;margin-right:6px}
+#qrbox{display:inline-block;background:#fff;padding:16px;border-radius:12px;margin:16px 0;border:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-
-/* ===== aesthetic layer ===== */
-:root{--bg:light-dark(#f2f4f8,#0a121c);--line:light-dark(#e6eaf0,#22344a);--sh2:0 2px 6px rgba(15,35,70,.05),0 10px 28px rgba(15,35,70,.08)}
-h1,h2,h3,.price,.eta b,.coupon .big,.kpi b,.dhead h1{font-family:"Kanit","IBM Plex Sans Thai",sans-serif;font-weight:600;letter-spacing:0}
-h3{font-size:18px;font-weight:500}
-.card{border:0;box-shadow:var(--sh2);border-radius:22px;padding:16px}
-.chip{border-color:var(--line);background:var(--card);transition:background .15s,color .15s,transform .1s}
-.chip:active{transform:scale(.96)}
-.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.wrap .chip{background:light-dark(#f4f6f9,#182838);border-color:transparent}
-.wrap .chip.on{background:var(--acc);color:#fff}
-.sbar{background:light-dark(rgba(255,255,255,.86),rgba(20,33,47,.86));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.float .chip{background:light-dark(rgba(255,255,255,.88),rgba(20,33,47,.88));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-color:transparent}
-.float .chip.on{background:var(--blue);color:#fff}
-#gl{background:radial-gradient(120% 80% at 50% 30%,#f7f9fc 0%,#dbe4ee 60%,#c9d5e3 100%)}
-.sheet{border-radius:26px 26px 0 0;padding:6px 18px 16px}
-.res{border-top-color:var(--line)}
-.navbtn{border-radius:99px;box-shadow:0 4px 12px rgba(26,115,232,.28)}
-.pri{border-radius:16px;background:linear-gradient(135deg,#ff8a3d,#ff5a1f);box-shadow:0 8px 20px rgba(255,107,44,.32)}
-.pri:disabled{box-shadow:none}
-.tabs{position:absolute;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:0;border-radius:24px;padding:4px;background:light-dark(rgba(255,255,255,.9),rgba(20,33,47,.9));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 10px 30px rgba(15,35,70,.18)}
-.tabs button{min-height:56px;border-radius:20px;transition:background .2s}
-.tabs button.on{background:var(--soft);color:var(--acc)}
-#app{padding-bottom:0}
-.screen{padding-bottom:84px}
-#s-map.on{padding-bottom:0}
-#s-map .sheet{bottom:76px;border-radius:26px;margin:0 10px;left:0;right:0}
-.hero{background:linear-gradient(145deg,#12355b 0%,#1d4f86 100%);color:#fff;padding:22px 18px 26px;border-radius:0 0 28px 28px;margin:0 0 -14px;position:relative;overflow:hidden}
-.hero:after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,107,44,.35)}
-.hero h2{font-size:28px;margin:0 0 4px;position:relative}
-.hero .sub{color:#cfe0f3;font-size:14px;position:relative}
-.hero .prog{margin:14px 0 0;position:relative}.hero .prog i{background:rgba(255,255,255,.22)}.hero .prog i.on{background:#ff8a3d}
-.page{padding:0 0 24px}.in{padding:0 14px}
-#cats{background:var(--card);border-radius:20px;padding:10px;box-shadow:var(--sh2);margin:0 0 4px;position:relative}
-.pc{border:0;box-shadow:var(--sh2);border-radius:22px;padding:12px}
-.pc.best{box-shadow:0 0 0 2px var(--acc),var(--sh2)}
-.pc .art{background:radial-gradient(circle at 50% 40%,light-dark(#fff,#1b2b3d),light-dark(#eef2f7,#0f1a27));height:120px}
-.qn{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:15px;margin-right:8px;vertical-align:1px}
-.faces button{border-radius:16px;border-color:transparent;background:light-dark(#f4f6f9,#182838)}
-.faces button.on{background:var(--acc);border-color:var(--acc)}
-.seg button{border-radius:99px}
-textarea{border-color:transparent;background:light-dark(#f4f6f9,#182838);border-radius:16px}
-.coupon{background:linear-gradient(150deg,#ff8a3d 0%,#ff5a1f 60%,#e8461b 100%);border-radius:26px;box-shadow:0 18px 40px rgba(255,90,31,.35);margin-top:18px}
-.coupon .big{font-size:58px}
-.next{display:grid;gap:10px;margin-top:14px}
-.next div{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:var(--sh2);font-size:14px}
-.next span{width:36px;height:36px;border-radius:12px;background:var(--soft);color:var(--acc);display:grid;place-items:center;flex:none}
-.confetti{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
-.confetti i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:fall 2.4s ease-in forwards}
-@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.2}}
-#welcome{background:linear-gradient(to bottom,rgba(10,30,55,0) 0%,rgba(10,30,55,.55) 35%,rgba(12,38,68,.97) 62%)}
-#welcome h1{font-size:40px}
-.feat span.ic{background:rgba(255,138,61,.22);color:#ffb38a}
-@media(prefers-reduced-motion:reduce){.confetti{display:none}}
-
-.stars{color:#f5a524;letter-spacing:1px;font-size:15px;white-space:nowrap}
-.rate{display:flex;align-items:center;gap:6px;font-size:13px}
-.rvbtn{min-height:38px;font-size:14px;margin-top:4px;background:var(--soft);border-color:transparent;color:var(--acc);font-weight:700;border-radius:99px}
-#rv{position:absolute;inset:0;z-index:20;background:rgba(10,25,45,.45);display:none;align-items:flex-end}
-#rv.on{display:flex}
-#rv .box{background:var(--card);width:100%;max-height:86%;overflow:auto;border-radius:26px 26px 0 0;padding:8px 18px 100px}
-.rvhead{display:flex;gap:14px;align-items:center;margin:6px 0 10px}
-.rvhead .big{font:600 44px/1 Kanit,sans-serif}
-.pick{display:flex;gap:6px;margin:8px 0}
-.pick button{width:48px;height:48px;padding:0;border-radius:14px;font-size:26px;color:#c9d1db;background:light-dark(#f4f6f9,#182838);border-color:transparent}
-.pick button.on{color:#f5a524}
-.rvitem{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
-.rvitem .small{display:block}
 </style>
 </head>
 <body>
@@ -212,135 +191,133 @@ textarea{border-color:transparent;background:light-dark(#f4f6f9,#182838);border-
   <!-- MAP / SEARCH -->
   <section class="screen on" id="s-map">
     <div id="gl"></div>
-    <div id="nogl">แผนที่ 3D เปิดไม่ได้บนเครื่องนี้</div>
+    <div id="labels"></div>
+    <div id="nogl">ไม่สามารถแสดงแผนที่ 3 มิติบนอุปกรณ์นี้</div>
     <div class="float">
       <div class="sbar">
-        <span class="logo">S&amp;S</span>
-        <input id="q" type="search" placeholder="ค้นหาสินค้าในร้าน" autocomplete="off" aria-label="ค้นหาสินค้า" enterkeyhint="search">
-        <button id="clear" aria-label="ล้าง" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-        <button id="go" aria-label="ค้นหา"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+        <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="q" type="search" placeholder="ค้นหาสินค้าในสาขานี้" autocomplete="off" aria-label="ค้นหาสินค้า" enterkeyhint="search">
+        <button id="clear" aria-label="ล้างคำค้นหา" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button id="go" aria-label="ค้นหา" style="display:none"></button>
       </div>
       <div class="chips" id="popular"></div>
     </div>
     <div class="toast" id="toast"></div>
     <div class="fabs" id="fabs">
       <button class="fab" id="dim" aria-label="สลับมุมมอง 2D/3D">2D</button>
-      <button class="fab" id="recenter" aria-label="กลับมุมมองทั้งร้าน"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      <button class="fab" id="recenter" aria-label="ดูทั้งร้าน"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
     <div class="sheet" id="sheet"></div>
 
     <div id="welcome">
       <div class="box">
-        <div class="store"><i>S&amp;S</i><span id="storeName">ซูเปอร์ตัวอย่าง สาขาสยาม</span></div>
+        <div class="brandrow"><span class="mark">S&amp;S</span><div><b>Scan &amp; Save</b><span class="small" id="storeName">Demo Store · สาขาสาธิต</span></div></div>
         <h1>ยินดีต้อนรับ</h1>
-        <div>แตะหรือสแกนครั้งเดียว ใช้ได้ตลอดการช้อปวันนี้ ไม่ต้องโหลดแอป</div>
+        <div class="small" style="font-size:14px">ใช้งานผ่านเบราว์เซอร์ได้ทันที ไม่ต้องติดตั้งแอป</div>
         <div class="feat">
-          <div><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>ค้นหาของ แล้วนำทางไปถึงชั้นวาง</div>
-          <div><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>เทียบราคา โปรโมชัน และจุดเด่น</div>
-          <div><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/><path d="M10 6v12" stroke-dasharray="2 2"/></svg></span>ตอบ 3 ข้อก่อนจ่ายเงิน รับคูปองทันที</div>
+          <div><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>ค้นหาตำแหน่งสินค้าพร้อมเส้นทางเดิน</div>
+          <div><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>เปรียบเทียบราคา โปรโมชัน และรีวิว</div>
+          <div><svg class="i" viewBox="0 0 24 24"><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/></svg>รับคูปองส่วนลดหลังตอบแบบสอบถามสั้น</div>
         </div>
-        <label class="consent"><input type="checkbox" id="consent"><span>ยินยอมให้ร้านเก็บข้อมูลการค้นหาและคำตอบแบบไม่ระบุตัวตน เพื่อปรับปรุงร้านและสินค้า (PDPA) ยกเลิกได้ทุกเมื่อ</span></label>
-        <button class="pri" id="start" disabled>เริ่มช้อป</button>
+        <label class="consent"><input type="checkbox" id="consent"><span>ฉันยินยอมให้เก็บข้อมูลการใช้งานแบบไม่ระบุตัวตน เพื่อนำไปพัฒนาร้านและสินค้า ตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล</span></label>
+        <button class="pri" id="start" disabled>เริ่มใช้งาน</button>
       </div>
     </div>
   </section>
 
   <!-- COMPARE -->
   <section class="screen" id="s-compare">
-    <div class="page">
-      <div class="hero"><h2>เปรียบเทียบสินค้า</h2><div class="sub">ราคา ราคาต่อหน่วย โปรโมชัน และจุดเด่น ในที่เดียว</div></div>
-      <div class="in">
-      <div class="chips wrap" id="cats"></div>
+    <div class="appbar"><h2>เปรียบเทียบสินค้า</h2><div class="small">เลือกหมวดเพื่อดูราคาและรีวิว</div></div>
+    <div class="in">
+      <div class="chips wrap" id="cats" style="margin-top:0"></div>
       <div id="cmp"></div>
-      <p class="small">ราคา แบรนด์ โปรโมชัน และรีวิวที่ติดป้าย "ตัวอย่าง" ในเดโมนี้เป็นข้อมูลสมมติ</p>
-      </div>
+      <p class="small" style="margin-top:14px">ข้อมูลสินค้า ราคา และรีวิวที่มีป้าย “ตัวอย่าง” เป็นข้อมูลจำลองสำหรับการสาธิต</p>
     </div>
   </section>
   <div id="rv" role="dialog" aria-modal="true" aria-label="รีวิวสินค้า"><div class="box" id="rvbox"></div></div>
 
   <!-- FEEDBACK -->
   <section class="screen" id="s-feedback">
-    <div class="page">
-      <div id="fb">
-        <div class="hero"><h2>ตอบ 3 ข้อ รับคูปอง</h2><div class="sub">ใช้เวลาไม่ถึง 30 วินาที ก่อนไปจ่ายเงิน</div><div class="prog" id="prog"><i></i><i></i><i></i></div></div>
-        <div class="in">
+    <div id="fb">
+      <div class="appbar"><h2>แบบสอบถามสั้น</h2><div class="small">3 ข้อ · รับส่วนลด ฿20</div><div class="prog" id="prog"><i></i><i></i><i></i></div></div>
+      <div class="in">
         <div class="card" id="buybox">
-          <h3>ของที่คุณหาวันนี้ ได้ซื้อไหม?</h3>
+          <h3>สินค้าที่คุณค้นหาวันนี้</h3>
+          <div class="small">ได้ซื้อสินค้าเหล่านี้หรือไม่</div>
           <div id="buylist"></div>
         </div>
         <div class="card">
-          <h3><span class="qn">1</span>วันนี้เจอปัญหาอะไรบ้าง?</h3>
-          <div class="small">เลือกได้มากกว่า 1 ข้อ</div>
+          <div class="qh"><i>1/3</i><h3>ปัญหาที่พบระหว่างช้อป</h3></div>
+          <div class="small">เลือกได้หลายข้อ</div>
           <div class="chips wrap" id="probs"></div>
         </div>
         <div class="card">
-          <h3><span class="qn">2</span>พอใจการช้อปวันนี้แค่ไหน?</h3>
+          <div class="qh"><i>2/3</i><h3>ความพึงพอใจโดยรวม</h3></div>
           <div class="faces" id="faces"></div>
         </div>
         <div class="card">
-          <h3><span class="qn">3</span>มีอะไรที่หาไม่เจอ หรืออยากให้ร้านมีเพิ่ม?</h3>
+          <div class="qh"><i>3/3</i><h3>สินค้าที่อยากให้มีในสาขานี้</h3></div>
           <div class="chips wrap" id="wantchips"></div>
-          <textarea id="want" placeholder="พิมพ์ได้เลย เช่น นมอัลมอนด์ ซอสเกาหลี"></textarea>
+          <textarea id="want" placeholder="ระบุชื่อสินค้าหรือยี่ห้อ (ไม่บังคับ)"></textarea>
         </div>
-        <button class="pri" id="send" disabled>ส่งคำตอบ รับคูปอง</button>
-        </div>
+        <button class="pri" id="send" disabled>ส่งคำตอบและรับคูปอง</button>
       </div>
-      <div id="cpn" class="in" style="display:none">
+    </div>
+    <div id="cpn" style="display:none">
+      <div class="appbar"><h2>คูปองของคุณ</h2><div class="small">แสดงบาร์โค้ดนี้ที่แคชเชียร์</div></div>
+      <div class="in">
+        <div class="okline"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>ส่งคำตอบเรียบร้อย ขอบคุณที่ร่วมตอบ</div>
         <div class="coupon">
-          <div>ขอบคุณที่ช่วยให้ร้านดีขึ้น!</div>
-          <div class="big">ลด 20 บาท</div>
-          <div>เมื่อซื้อครบ 300 บาท แสดงที่แคชเชียร์วันนี้</div>
-          <div class="code"><svg id="barcode" viewBox="0 0 220 50" width="100%" height="60" aria-hidden="true"></svg><b id="ccode" style="letter-spacing:.08em"></b></div>
-          <div class="small" style="color:#ffe3d6;margin-top:10px" id="cexp"></div>
+          <div class="top"><div class="small" style="color:#cfe8dd">คูปองส่วนลด</div><div class="big">฿20</div><div style="font-size:14px">เมื่อซื้อครบ ฿300 ขึ้นไป</div></div>
+          <div class="bot code"><svg id="barcode" viewBox="0 0 220 50" width="100%" height="64" aria-hidden="true"></svg><b id="ccode"></b><div class="small" id="cexp" style="margin-top:6px"></div></div>
         </div>
-        <div class="next">
-          <div><span><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>คำตอบของคุณช่วยให้ร้านเติมของที่หมดและจัดชั้นวางให้หาง่ายขึ้น</div>
-          <div><span><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>ครั้งหน้า แตะหรือสแกนที่ทางเข้าได้อีก</div>
-        </div>
-        <button style="width:100%;margin-top:14px" id="again">เริ่มใหม่ (สำหรับเดโม)</button>
+        <button class="textbtn" id="again">เริ่มใหม่ (โหมดสาธิต)</button>
       </div>
     </div>
   </section>
 
   <nav class="tabs" id="tabs">
     <button data-s="map" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>แผนที่</button>
-    <button data-s="compare"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>เปรียบเทียบ</button>
-    <button data-s="feedback"><svg class="i" viewBox="0 0 24 24"><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/></svg>รับคูปอง</button>
+    <button data-s="compare"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>เปรียบเทียบ</button>
+    <button data-s="feedback"><svg class="i" viewBox="0 0 24 24"><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/></svg>คูปอง</button>
   </nav>
 </div>
 
 <!-- DASHBOARD -->
 <div id="dash">
   <div class="dhead">
-    <div class="small" style="color:#cfe0f3"><span class="live"></span>Insight dashboard สำหรับแบรนด์และร้าน</div>
-    <h1 id="headline">ลูกค้าตั้งใจซื้อ vs ซื้อจริง</h1>
-    <div class="toggle"><button id="mixAll">ข้อมูลตัวอย่าง + สด</button><button id="mixLive">เฉพาะข้อมูลสด</button><button id="toShop">เปิดหน้าลูกค้า</button></div>
+    <div class="top">
+      <div><div class="small"><span class="live"></span>Scan &amp; Save Insights · Demo Store</div><h1 id="headline">ภาพรวมความต้องการของลูกค้า</h1></div>
+      <div class="toggle"><button id="mixLive">ข้อมูลจริง</button><button id="mixAll">รวมข้อมูลตัวอย่าง</button><button id="toShop">หน้าลูกค้า</button></div>
+    </div>
   </div>
-  <div class="small" id="syncinfo" style="margin:-8px 0 12px">ข้อมูลในเครื่องนี้เท่านั้น (ยังไม่ได้ต่อ Google Sheet)</div>
+  <div class="small" id="syncinfo" style="margin:0 0 12px">ข้อมูลในเครื่องนี้เท่านั้น</div>
   <div class="kpis" id="kpis"></div>
   <div class="grid2">
-    <div class="card"><h3>สินค้าที่ถูกค้นหา เทียบกับที่ซื้อจริง</h3><div class="legend"><span><i class="s1"></i>ค้นหา</span><span><i class="s2"></i>ซื้อจริง</span></div><div class="bars" id="b-intent"></div></div>
-    <div class="card"><h3>ทำไมไม่ซื้อ</h3><div class="bars" id="b-why"></div></div>
-    <div class="card wide"><h3>แผนที่ความต้องการในร้าน</h3><div class="small">วงกลมใหญ่ = ถูกค้นหามาก · สีส้มเข้ม = ค้นหาแล้วซื้อจริงน้อย</div><svg id="heat" viewBox="-2 -2 64 44"></svg></div>
-    <div class="card"><h3>ค้นหาแล้วไม่เจอ / อยากให้มี</h3><div class="bars" id="b-miss"></div></div>
-    <div class="card"><h3>ปัญหาที่ลูกค้าเจอ</h3><div class="bars" id="b-prob"></div></div>
+    <div class="card"><h3>ค้นหา เทียบกับ ซื้อจริง</h3><div class="legend"><span><i class="s1"></i>ค้นหา</span><span><i class="s2"></i>ซื้อจริง</span></div><div class="bars" id="b-intent"></div></div>
+    <div class="card"><h3>เหตุผลที่ไม่ซื้อ</h3><div class="bars" id="b-why"></div></div>
+    <div class="card wide"><h3>แผนที่ความต้องการในร้าน</h3><div class="small">ขนาดวง = จำนวนการค้นหา · สีเข้ม = อัตราซื้อต่ำ</div><svg id="heat" viewBox="-2 -2 64 44"></svg></div>
+    <div class="card"><h3>สินค้าที่ลูกค้าหาไม่พบ</h3><div class="bars" id="b-miss"></div></div>
+    <div class="card"><h3>ปัญหาที่พบ</h3><div class="bars" id="b-prob"></div></div>
     <div class="card"><h3>ความพึงพอใจ</h3><div class="bars" id="b-sat"></div></div>
-    <div class="card"><h3>รีวิวสินค้าจากลูกค้า</h3><div class="small">ดาวเฉลี่ยและความเห็นล่าสุด (ข้อมูลสด)</div><div id="b-rev"></div></div>
-    <div class="card"><h3>กิจกรรมล่าสุด</h3><div class="feed" id="feed"><div class="small">ยังไม่มีข้อมูลสด ลองใช้หน้าลูกค้าดู</div></div></div>
+    <div class="card"><h3>รีวิวสินค้า</h3><div id="b-rev"></div></div>
+    <div class="card"><h3>กิจกรรมล่าสุด</h3><div class="feed" id="feed"><div class="small">ยังไม่มีข้อมูล</div></div></div>
   </div>
-  <p class="small">ข้อมูลตัวอย่างเป็นตัวเลขสมมติเพื่อการสาธิต ข้อมูลสดมาจากทุกคนที่แตะหรือสแกนเข้าหน้าลูกค้า (ไม่ระบุตัวตน)</p>
+  <p class="small">ข้อมูลจริงมาจากผู้ใช้ที่แตะหรือสแกนเข้าหน้าลูกค้า (ไม่ระบุตัวตน) · ข้อมูลตัวอย่างเป็นตัวเลขจำลอง</p>
 </div>
 
 <!-- QR POSTER -->
 <div id="qrv">
-  <h1>แตะหรือสแกน เพื่อช้อปและรับคูปอง</h1>
-  <p>แตะมือถือที่สติกเกอร์ NFC หรือสแกน QR ด้านล่าง<br>ค้นหาของ เทียบราคา รับส่วนลดทันที</p>
+  <h1>แตะหรือสแกนเพื่อเริ่มใช้งาน</h1>
+  <p class="small">ค้นหาสินค้า เปรียบเทียบราคา และรับคูปอง</p>
   <div id="qrbox"></div>
   <p class="small">Scan &amp; Save</p>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 {
@@ -392,9 +369,9 @@ const P = [
 ];
 const CATS = [...new Set(P.map(p=>p.cat))];
 const POPULAR = ['นม','แชมพู','น้ำยาล้างจาน','ข้าว','ขนม','ไข่','ผลไม้','เบเกอรี่'];
-const PROBS = ['หาของไม่เจอ','ของหมดชั้น','ป้ายราคาไม่ชัด','คิวจ่ายเงินยาว','โปรโมชันไม่ชัด','ไม่มีปัญหา'];
-const WHY = ['ราคาแพงไป','ของหมด','หาไม่เจอ','เจอยี่ห้ออื่นดีกว่า','แค่ดูไว้ก่อน'];
-const FACES = [['1','แย่'],['2','ไม่ค่อยดี'],['3','เฉยๆ'],['4','ดี'],['5','ดีมาก']];
+const PROBS = ['หาสินค้าไม่เจอ','สินค้าหมด','ป้ายราคาไม่ชัดเจน','รอคิวชำระเงินนาน','โปรโมชันไม่ชัดเจน','ไม่พบปัญหา'];
+const WHY = ['ราคาสูง','สินค้าหมด','หาไม่เจอ','เลือกยี่ห้ออื่น','ยังไม่ต้องการ'];
+const FACES = [['1','ไม่พอใจ'],['2','พอใช้'],['3','ปานกลาง'],['4','พอใจ'],['5','พอใจมาก']];
 const area = id => AREAS.find(a=>a.id===id);
 
 function spot(w){
@@ -472,150 +449,234 @@ function startPull(){ if(!SHEET_URL || pullT) return; pull(); pullT = setInterva
 
 /* ===================== 3D MAP ===================== */
 const M = {};
-function label(text, o={}){
-  const fs = o.fs || 44, pad = o.pad ?? 18;
-  const c = document.createElement('canvas'), x = c.getContext('2d');
-  const font = `700 ${fs}px "IBM Plex Sans Thai", sans-serif`;
-  x.font = font; const tw = Math.ceil(x.measureText(text).width);
-  c.width = tw + pad*2; c.height = Math.round(fs*1.5) + (o.bg?pad*.6:0);
-  x.font = font; x.textAlign='center'; x.textBaseline='middle';
-  if(o.bg){ x.fillStyle=o.bg; const r=c.height/2.2; x.beginPath(); if(x.roundRect) x.roundRect(0,0,c.width,c.height,r); else x.rect(0,0,c.width,c.height); x.fill(); }
-  if(o.stroke){ x.lineWidth=8; x.strokeStyle=o.stroke; x.lineJoin='round'; x.strokeText(text,c.width/2,c.height/2+2); }
-  x.fillStyle = o.color || '#12355b'; x.fillText(text, c.width/2, c.height/2+2);
-  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; tex.encoding = THREE.sRGBEncoding;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest: o.depth ?? true, transparent:true}));
-  const h = o.h || 1.2; sp.scale.set(h*c.width/c.height, h, 1);
-  if(o.depth===false) sp.renderOrder = 10;
-  return sp;
-}
 function initMap(){
   if(!window.THREE || !THREE.OrbitControls){ $('nogl').style.display='grid'; return; }
-  const host = $('gl');
+  const host = $('gl'), LBL = $('labels');
   let R;
-  try{ R = new THREE.WebGLRenderer({antialias:true, alpha:true}); R.setClearColor(0x000000,0); }catch(e){ $('nogl').style.display='grid'; return; }
+  try{ R = new THREE.WebGLRenderer({antialias:true, alpha:true}); }catch(e){ $('nogl').style.display='grid'; return; }
   R.setPixelRatio(Math.min(devicePixelRatio,2));
+  R.setClearColor(0x000000,0);
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
   R.outputEncoding = THREE.sRGBEncoding;
+  R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .9;
   host.appendChild(R.domElement);
   const S = new THREE.Scene();
-  const C = new THREE.PerspectiveCamera(40, 1, 0.5, 400);
+  if(THREE.RoomEnvironment){ const pm = new THREE.PMREMGenerator(R); S.environment = pm.fromScene(new THREE.RoomEnvironment(), .04).texture; }
+  const C = new THREE.PerspectiveCamera(35, 1, 0.5, 400);
   const ctl = new THREE.OrbitControls(C, R.domElement);
-  ctl.enableDamping = true; ctl.dampingFactor = .12; ctl.screenSpacePanning = false;
-  ctl.maxPolarAngle = 1.2; ctl.minDistance = 8; ctl.maxDistance = 140;
+  ctl.enableDamping = true; ctl.dampingFactor = .1; ctl.screenSpacePanning = false;
+  ctl.maxPolarAngle = 1.15; ctl.minDistance = 10; ctl.maxDistance = 150;
   ctl.touches = {ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE};
   ctl.mouseButtons = {LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE};
 
-  S.add(new THREE.HemisphereLight(0xffffff, 0xb8c4d2, .85));
-  const sun = new THREE.DirectionalLight(0xffffff, .7); sun.position.set(20,50,45); sun.castShadow = true;
-  sun.shadow.mapSize.set(1024,1024); Object.assign(sun.shadow.camera,{left:-40,right:40,top:35,bottom:-35}); sun.target.position.set(30,0,20);
-  S.add(sun, sun.target);
+  S.add(new THREE.HemisphereLight(0xffffff, 0xd9dde3, S.environment ? .25 : .9));
+  const sun = new THREE.DirectionalLight(0xfff8ef, S.environment ? 1.5 : .8); sun.position.set(18,60,40); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048,2048); sun.shadow.radius = 4; sun.shadow.bias = -0.0004; sun.shadow.normalBias = .02;
+  Object.assign(sun.shadow.camera,{left:-38,right:38,top:30,bottom:-30}); sun.target.position.set(30,0,20); S.add(sun, sun.target);
 
-  const mat = (c,o={}) => new THREE.MeshStandardMaterial({color:c, roughness:.85, metalness:0, ...o});
-  const box = (w,h,d,m,x,y,z) => { const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), m); b.position.set(x,y,z); b.castShadow=b.receiveShadow=true; S.add(b); return b; };
+  const mat = (c,o={}) => new THREE.MeshStandardMaterial({color:c, roughness:.9, metalness:0, envMapIntensity:.18, ...o});
+  const RB = THREE.RoundedBoxGeometry;
+  const geo = (w,h,d,r) => RB ? new RB(w,h,d,2,Math.min(r??.08, w/2-.001, h/2-.001, d/2-.001)) : new THREE.BoxGeometry(w,h,d);
+  const add = (g,m,x,y,z,cast=true) => { const b=new THREE.Mesh(g,m); b.position.set(x,y,z); b.castShadow=cast; b.receiveShadow=true; S.add(b); return b; };
+  const box = (w,h,d,m,x,y,z,r) => add(geo(w,h,d,r),m,x,y,z);
 
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(W+6,D+6), new THREE.MeshBasicMaterial({color:'#0f2340',transparent:true,opacity:.08})); sh.rotation.x=-Math.PI/2; sh.position.set(W/2+.6,-0.05,D/2+.8); S.add(sh);
-  const tc = document.createElement('canvas'); tc.width=tc.height=64; const tx=tc.getContext('2d');
-  tx.fillStyle='#fbfaf7'; tx.fillRect(0,0,64,64); tx.strokeStyle='#ebe8e1'; tx.lineWidth=2; tx.strokeRect(0,0,64,64);
-  const ft = new THREE.CanvasTexture(tc); ft.wrapS=ft.wrapT=THREE.RepeatWrapping; ft.repeat.set(W/2,D/2);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W,D), mat('#ffffff',{map:ft})); floor.rotation.x=-Math.PI/2; floor.position.set(W/2,0,D/2); floor.receiveShadow=true; S.add(floor);
-  const wm = mat('#e9edf2'); const wh=1.4;
-  box(W,wh,.4,wm,W/2,wh/2,0); box(.4,wh,D,wm,0,wh/2,D/2); box(.4,wh,D,wm,W,wh/2,D/2);
-  box(3,wh,.4,wm,1.5,wh/2,D); box(W-11,wh,.4,wm,11+(W-11)/2,wh/2,D);
-  const mat2 = new THREE.Mesh(new THREE.PlaneGeometry(8,1.6), mat('#1e9e6a')); mat2.rotation.x=-Math.PI/2; mat2.position.set(7,.02,D+.9); S.add(mat2);
-  const entL = label('ทางเข้า', {bg:'#1e9e6a', color:'#fff', h:2, fs:40}); entL.position.set(7,2.3,D+1.2); S.add(entL);
+  // floor: polished light terrazzo with faint tile joints
+  const tc = document.createElement('canvas'); tc.width=tc.height=256; const tx=tc.getContext('2d');
+  tx.fillStyle='#e4e0da'; tx.fillRect(0,0,256,256);
+  for(let i=0;i<900;i++){ tx.fillStyle=`rgba(${120+Math.random()*60|0},${120+Math.random()*50|0},${110+Math.random()*50|0},${.05+Math.random()*.08})`; tx.fillRect(Math.random()*256,Math.random()*256,1.5,1.5); }
+  tx.strokeStyle='rgba(0,0,0,.08)'; tx.lineWidth=2; tx.strokeRect(0,0,256,256);
+  const ft = new THREE.CanvasTexture(tc); ft.wrapS=ft.wrapT=THREE.RepeatWrapping; ft.repeat.set(W/4,D/4); ft.encoding = THREE.sRGBEncoding; ft.anisotropy = 8;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W,D), mat('#ffffff',{map:ft, roughness:.55})); floor.rotation.x=-Math.PI/2; floor.position.set(W/2,0,D/2); floor.receiveShadow=true; S.add(floor);
+  // soft drop shadow under the building
+  const sc = document.createElement('canvas'); sc.width=sc.height=64; const sx=sc.getContext('2d'); const gr=sx.createRadialGradient(32,32,8,32,32,32); gr.addColorStop(0,'rgba(20,30,45,.22)'); gr.addColorStop(1,'rgba(20,30,45,0)'); sx.fillStyle=gr; sx.fillRect(0,0,64,64);
+  const shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(W*1.25,D*1.35), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc), transparent:true, depthWrite:false})); shadowPlane.rotation.x=-Math.PI/2; shadowPlane.position.set(W/2,-.05,D/2+1); S.add(shadowPlane);
+  // walls
+  const wm = mat('#fbfbfa',{roughness:.8}), wh=1.1, wt=.35;
+  box(W+wt,wh,wt,wm,W/2,wh/2,0,.05); box(wt,wh,D,wm,0,wh/2,D/2,.05); box(wt,wh,D,wm,W,wh/2,D/2,.05);
+  box(3,wh,wt,wm,1.5,wh/2,D,.05); box(W-11,wh,wt,wm,11+(W-11)/2,wh/2,D,.05);
+  box(W+wt,.06,wt+.02,mat('#d8dadd'),W/2,wh,0,.02);
+  // entrance mat + sliding door frames
+  box(7,.03,2.4,mat('#3d4248',{roughness:1}),7,.015,D-.6,.01);
+  box(.25,2.2,.35,mat('#9aa1a9',{metalness:.6,roughness:.35}),3.1,1.1,D,.03); box(.25,2.2,.35,mat('#9aa1a9',{metalness:.6,roughness:.35}),10.9,1.1,D,.03);
 
   const pick = [];
-  const gm = mat('#f4f6f9'), HEADC = ['#e85d4a','#f2a93b','#f2c230','#6b8fd6','#2bb3c0','#c45fd0','#f08aa3','#58b368'], shelfCols = ['#e85d4a','#f2b53c','#3d8bd9','#58b368','#9b6bd6','#f08aa3','#2bb3c0','#ffffff','#f7d56b','#7b8fa6'];
-  const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(.32,.34,.32), mat('#ffffff',{roughness:.7}), 8*2*3*40);
+  // ---- gondola shelving ----
+  const CATCOL = ['#c0392b','#d9822b','#d4a514','#2f6db5','#16897a','#7b4bb0','#c2477a','#3f8a3c'];
+  const PACK = ['#d0402f','#f0a020','#f4ecd8','#2d62a8','#1f8a5f','#ffffff','#6b3e2a','#e6c45a','#4f86c6','#b8325e','#f7f7f2','#2b2f36','#e9cfa0','#8fb04a','#e85d2a','#1d4e89'];
+  const shelfM = mat('#f6f6f4',{roughness:.6}), kickM = mat('#2e3238',{roughness:.7}), boardM = mat('#e3e5e8',{roughness:.5});
+  const packG = new THREE.BoxGeometry(1,1,1);
+  const inst = new THREE.InstancedMesh(packG, mat('#ffffff',{roughness:.5}), 14000);
   let n=0; const o3 = new THREE.Object3D(), col = new THREE.Color();
-  let seed = 7; const rnd = () => (seed = (seed*9301+49297)%233280)/233280;
+  let seed = 11; const rnd = () => (seed = (seed*9301+49297)%233280)/233280;
+  const LV = [.32,.82,1.32,1.78];
+  function stock(x0, z0, len, side, levels, depth, along){ // fill a shelf face with packs
+    for(const y of levels){ let p = 0; while(p < len-.15){
+      const w = .14+rnd()*.22, h = .16+rnd()*.24, d = depth*(.7+rnd()*.25), c = PACK[(rnd()*PACK.length)|0];
+      const run = 1+((rnd()*4)|0); // facings of same product
+      for(let f=0; f<run && p<len-.15; f++){
+        if(n>=inst.count) return;
+        const cx = along==='z' ? x0 + side*(d/2+.02) : x0 + p + w/2, cz = along==='z' ? z0 + p + w/2 : z0 + side*(d/2+.02);
+        o3.position.set(cx, y + h/2, cz); o3.scale.set(along==='z'?d:w, h, along==='z'?w:d); o3.updateMatrix();
+        inst.setMatrixAt(n, o3.matrix); col.set(c); inst.setColorAt(n,col); n++; p += w+.015;
+      } p += .02;
+    } }
+  }
   for(let i=0;i<8;i++){
-    const g = box(1.3,1.9,GZ2-GZ1,gm,GX(i),.95,(GZ1+GZ2)/2);
-    g.userData = {zone:'aisle', ks:[i, i+1].filter(v=>v>=1&&v<=7)}; pick.push(g);
-    box(1.36,.14,GZ2-GZ1,mat(HEADC[i]),GX(i),1.97,(GZ1+GZ2)/2);
-    box(1.5,1.2,.8,mat('#ff6b2c'),GX(i),.6,GZ2+.4); box(1.52,.3,.82,mat('#ffffff'),GX(i),1.35,GZ2+.4);
-    for(const side of [-1,1]) for(let lv=0; lv<3; lv++) for(let z=GZ1+.4; z<GZ2-.2; z+=.4){
-      if(rnd()<.12) continue;
-      o3.position.set(GX(i)+side*.5, .4+lv*.55, z); o3.scale.set(1, .7+rnd()*.6, 1); o3.updateMatrix();
-      if(n<inst.count){ inst.setMatrixAt(n, o3.matrix); col.set(shelfCols[(i*7+lv*3+Math.floor(z*1.7))%shelfCols.length]); inst.setColorAt(n,col); n++; }
+    const len = GZ2-GZ1, cz = (GZ1+GZ2)/2;
+    const g = box(.5,2.05,len,shelfM,GX(i),1.025,cz,.04); g.userData = {zone:'aisle', ks:[i, i+1].filter(v=>v>=1&&v<=7)}; pick.push(g);
+    box(1.5,.14,len,kickM,GX(i),.07,cz,.03);
+    for(const y of LV) box(1.5,.035,len,boardM,GX(i),y,cz,.01);
+    box(.5,.06,len+.02,mat('#2e3238',{roughness:.5}),GX(i),2.08,cz,.02); box(.12,.32,len-.4,mat(CATCOL[i],{roughness:.5}),GX(i),2.27,cz,.03);
+    stock(GX(i)+.27, GZ1, len, 1, LV, .45, 'z'); stock(GX(i)-.27, GZ1, len, -1, LV, .45, 'z');
+    // end cap promo display
+    box(1.5,1.2,.9,mat('#ffffff',{roughness:.6}),GX(i),.6,GZ2+.5,.06);
+    box(1.52,.5,.04,mat(CATCOL[i]),GX(i),1.45,GZ2+.96,.02);
+  }
+  // ---- produce tables ----
+  const wood = mat('#b08a63',{roughness:.75}), PROD = ['#6aa84f','#e2b93b','#d1493f','#f0a030','#8fbf5a','#7a3e6b','#e6d36a'];
+  const fruitG = new THREE.SphereGeometry(.13,10,8), fruit = new THREE.InstancedMesh(fruitG, mat('#ffffff',{roughness:.6}), 1400); let fn=0;
+  const pa = area('produce'); let ti=0;
+  for(let z=pa.z1; z<pa.z2-1; z+=3.4) for(const x of [pa.x1+1.4, pa.x1+4.6]){
+    const t = box(2.4,.8,2.6,wood,x,.4,z+1.3,.06); t.userData={zone:'produce'}; pick.push(t);
+    const c = PROD[ti++%PROD.length];
+    for(let a=0;a<70 && fn<fruit.count;a++){ o3.position.set(x-1+rnd()*2, .9+rnd()*.12, z+.4+rnd()*1.8); o3.scale.setScalar(.8+rnd()*.5); o3.updateMatrix(); fruit.setMatrixAt(fn,o3.matrix); col.set(c).offsetHSL(0,0,(rnd()-.5)*.08); fruit.setColorAt(fn,col); fn++; }
+  }
+  fruit.count=fn; fruit.castShadow=true; S.add(fruit);
+  // ---- chillers (dairy, frozen) with glass doors ----
+  const glass = new THREE.MeshPhysicalMaterial ? new THREE.MeshPhysicalMaterial({color:'#dff1ff',roughness:.05,metalness:0,transparent:true,opacity:.28,envMapIntensity:1.2}) : mat('#dff1ff',{transparent:true,opacity:.3});
+  const cab = mat('#f4f6f8',{roughness:.4}), inner = mat('#eaf4fb',{roughness:.5,emissive:'#cfe8ff',emissiveIntensity:.25});
+  function chiller(a, alongX){
+    const w=a.x2-a.x1, d=a.z2-a.z1, cx=(a.x1+a.x2)/2, cz=(a.z1+a.z2)/2;
+    const m = box(w,2.1,d,cab,cx,1.05,cz,.06); m.userData={zone:a.id}; pick.push(m);
+    if(alongX){ box(w-.2,1.6,.05,inner,cx,1.1,a.z2+.01,.01); stock(a.x1+.2, a.z2-.02, w-.4, 1, [.45,.95,1.45], .3, 'x');
+      const gl = new THREE.Mesh(new THREE.BoxGeometry(w-.1,1.75,.04), glass); gl.position.set(cx,1.12,a.z2+.42); S.add(gl);
+      for(let x=a.x1+1.2;x<a.x2;x+=1.2) box(.04,1.75,.06,mat('#c9ced4',{metalness:.5,roughness:.3}),x,1.12,a.z2+.42,.01);
+    } else { box(.05,1.6,d-.2,inner,a.x1-.01,1.1,cz,.01); stock(a.x1+.02, a.z1+.2, d-.4, -1, [.45,.95,1.45], .3, 'z');
+      const gl = new THREE.Mesh(new THREE.BoxGeometry(.04,1.75,d-.1), glass); gl.position.set(a.x1-.42,1.12,cz); S.add(gl);
+      for(let z=a.z1+1.2;z<a.z2;z+=1.2) box(.06,1.75,.04,mat('#c9ced4',{metalness:.5,roughness:.3}),a.x1-.42,1.12,z,.01);
     }
   }
-  inst.count = n; inst.castShadow = true; S.add(inst);
-  for(let k=1;k<=7;k++){
-    const s1 = label(String(k), {bg:'#12355b', color:'#fff', h:2, fs:56, pad:22}); s1.position.set(AX(k),5.2,GZ2+.3); S.add(s1);
-    const s2 = label(SHORT[k], {color:'#12355b', stroke:'#ffffff', h:1.05, fs:40}); s2.position.set(AX(k),3.5,GZ2+.3); S.add(s2);
+  chiller(area('dairy'), true); chiller(area('frozen'), false);
+  // ---- service counters (meat, bakery) ----
+  function counter(a, top, glassTop){
+    const w=a.x2-a.x1, cx=(a.x1+a.x2)/2;
+    const m = box(w,1.0,1.4,mat('#fafafa',{roughness:.5}),cx,.5,a.z2-.5,.06); m.userData={zone:a.id}; pick.push(m);
+    box(w,.06,1.5,mat(top,{roughness:.4}),cx,1.02,a.z2-.5,.02);
+    if(glassTop){ const g=new THREE.Mesh(new THREE.BoxGeometry(w-.2,.45,.9), glass); g.position.set(cx,1.28,a.z2-.4); S.add(g); }
+    box(w,2.4,.3,mat('#ffffff',{roughness:.7}),cx,1.2,a.z1+.1,.04);
+    for(let x=a.x1+.6;x<a.x2-.4;x+=.55){ const it=box(.42,.12,.5,mat(PACK[(rnd()*PACK.length)|0]),x,1.1,a.z2-.45,.04); it.castShadow=false; }
   }
-  for(const a of AREAS){
-    const w=a.x2-a.x1, d=a.z2-a.z1, cx=(a.x1+a.x2)/2, cz=(a.z1+a.z2)/2;
-    let m;
-    if(a.k==='table'){ let j=0; for(let z=a.z1; z<a.z2-1; z+=3.4) for(const x of [a.x1+1.4, a.x1+4.6]){ const t=box(2.4,.9,2.6,mat('#a77a4f'),x,.45,z+1.3); t.userData={zone:a.id}; pick.push(t); const fr=box(2.2,.25,2.4,mat(['#7cc36b','#f5d142','#e85d4a','#f39c33','#58b368'][j++%5]),x,1.0,z+1.3); fr.userData={zone:a.id}; pick.push(fr);} continue; }
-    if(a.k==='chiller'){ m = box(w,2.1,d,mat(a.c,{roughness:.3,metalness:.1}),cx,1.05,cz); }
-    else if(a.k==='counter'){ m = box(w,1.1,d,mat(a.c),cx,.55,cz); box(w,1.6,.3,mat('#ffffff'),cx,1.6,a.z1+.2); }
-    else m = box(w,1.1,d,mat(a.c),cx,.55,cz);
-    m.userData = {zone:a.id}; pick.push(m);
-  }
-  const areaLabelPos = {produce:[5,3.4,18], dairy:[21,3.6,2], meat:[37.5,3.6,2], bakery:[51.5,3.6,2], frozen:[57.4,3.6,18.5], service:[53,2.6,35.5]};
-  for(const a of AREAS){ const p=areaLabelPos[a.id]; const l=label(a.n,{bg:'rgba(255,255,255,.92)',color:'#12355b',h:1.7,fs:40}); l.position.set(...p); S.add(l); }
-  CHECKOUT_X.forEach((x,i)=>{ box(1,.95,3.2,mat('#5c6f86'),x,.48,35); box(.8,.05,1.2,mat('#1e2a38'),x,.98,34.2); const lane=label(String(i+1),{bg:'#1e9e6a',color:'#fff',h:1.1,fs:36,pad:16}); lane.position.set(x,2.2,35); S.add(lane); });
-  const chk = label('แคชเชียร์', {bg:'rgba(255,255,255,.92)', h:1.6, fs:40}); chk.position.set(31,3.6,35); S.add(chk);
-  for(let i=0;i<4;i++) box(.7,.9,1.1,mat('#9aa7b6',{metalness:.4,roughness:.4}),2.2,.45,31.5+i*.6);
+  counter(area('meat'), '#8f9aa6', true); counter(area('bakery'), '#c99a62', false);
+  const sv = area('service'); const svm = box(sv.x2-sv.x1,1.05,2,mat('#ffffff',{roughness:.6}),(sv.x1+sv.x2)/2,.52,sv.z1+1.4,.08); svm.userData={zone:'service'}; pick.push(svm);
+  box(sv.x2-sv.x1,.05,2.1,mat('#0b6e4f'),(sv.x1+sv.x2)/2,1.06,sv.z1+1.4,.02);
+  inst.count = n; inst.instanceMatrix.needsUpdate = true; if(inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  inst.castShadow = true; inst.receiveShadow = true; S.add(inst);
 
-  const me = new THREE.Group(); me.position.set(START.x,.05,START.z); S.add(me);
-  const dot = new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.12,32), mat('#1a73e8',{emissive:'#0d47a1',emissiveIntensity:.3}));
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.08,32), mat('#ffffff'));
-  const halo = new THREE.Mesh(new THREE.RingGeometry(.8,1.5,40), new THREE.MeshBasicMaterial({color:'#1a73e8',transparent:true,opacity:.35,side:THREE.DoubleSide}));
-  halo.rotation.x=-Math.PI/2; halo.position.y=.03; me.add(rim, dot, halo); dot.position.y=.05;
-  const meL = label('คุณอยู่ที่นี่', {bg:'#1a73e8', color:'#fff', h:1.4, fs:36, depth:false}); meL.position.set(0,2.6,0); me.add(meL);
+  // ---- checkouts ----
+  CHECKOUT_X.forEach(x=>{ box(.9,.92,3.4,mat('#f5f6f7',{roughness:.55}),x,.46,35,.06); box(.6,.04,2.2,mat('#25292e',{roughness:.9}),x,.94,34.4,.01);
+    box(.05,.55,.05,mat('#8d949c',{metalness:.6,roughness:.3}),x+.3,1.2,36.2,.01); box(.35,.25,.04,mat('#1f2328'),x+.3,1.5,36.2,.02);
+    box(.08,1.6,.08,mat('#8d949c',{metalness:.6,roughness:.3}),x-.45,.8,33.4,.02); box(.45,.28,.06,mat('#0b6e4f'),x-.45,1.75,33.4,.03); });
+  // trolleys + baskets near entrance
+  const metal = mat('#a9b0b8',{metalness:.7,roughness:.35});
+  for(let i=0;i<5;i++){ box(.62,.55,.95,metal,2.1,.62,30.8+i*.55,.05); }
+  for(let i=0;i<3;i++) box(.5,.3,.35,mat('#c8382c'),12.6,.15+i*.18,38.3,.04);
 
+  // ---- you are here ----
+  const me = new THREE.Group(); me.position.set(START.x,.03,START.z); S.add(me);
+  const disc = (r,c,y,o=1) => { const m=new THREE.Mesh(new THREE.CircleGeometry(r,40), new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o,depthWrite:false})); m.rotation.x=-Math.PI/2; m.position.y=y; return m; };
+  const halo = disc(1.6,'#1a73e8',.01,.18), meW = disc(.62,'#ffffff',.02), meB = disc(.46,'#1a73e8',.03);
+  me.add(halo, meW, meB);
+  // ---- destination pin ----
   const pin = new THREE.Group(); pin.visible=false; S.add(pin);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.7,24,16), mat('#ea4335',{emissive:'#a52714',emissiveIntensity:.25}));
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(.62,1.3,24), mat('#ea4335')); tip.rotation.x=Math.PI; tip.position.y=-.75;
-  const inner = new THREE.Mesh(new THREE.SphereGeometry(.28,16,12), mat('#ffffff')); inner.position.set(0,.05,.5);
-  const pinRing = new THREE.Mesh(new THREE.RingGeometry(.4,1.1,40), new THREE.MeshBasicMaterial({color:'#ea4335',transparent:true,opacity:.4,side:THREE.DoubleSide}));
-  pinRing.rotation.x=-Math.PI/2; pinRing.position.y=.04;
-  const pinBody = new THREE.Group(); pinBody.add(head, tip, inner); pinBody.scale.setScalar(1.5); pin.add(pinBody, pinRing);
-  let pinLabel = null, routeObj = null, glow = null, movers = [], curve = null;
+  const pinShape = new THREE.Shape(); pinShape.absarc(0,0,.55,0,Math.PI*2);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.55,32,20), mat('#ea4335',{roughness:.35}));
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(.42,1.0,32), mat('#ea4335',{roughness:.35})); tip.rotation.x=Math.PI; tip.position.y=-.62;
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(.2,16,12), mat('#ffffff',{roughness:.4})); dot.position.z=.42;
+  const pinBody = new THREE.Group(); pinBody.add(head, tip, dot); pinBody.scale.setScalar(1.2);
+  const pinRing = disc(.9,'#ea4335',.02,.25);
+  pin.add(pinBody, pinRing);
+  let routeObj = null, glow = null, movers = [], curve = null;
+
+  // ---- HTML labels projected from 3D ----
+  const labels = [];
+  function L(x,y,z,cls,html,far=999){ const el=document.createElement('div'); el.className='lb '+cls; el.innerHTML=html; LBL.appendChild(el); const o={el,p:new THREE.Vector3(x,y,z),far,on:true}; labels.push(o); return o; }
+  const tE = s => esc(s);
+  for(let k=1;k<=7;k++) L(AX(k),2.4,GZ2+1.6,'lb-aisle',`<b>${k}</b><span data-far>${tE(SHORT[k])}</span>`);
+  const AL = {produce:[4.8,1.5,18.5], dairy:[21,2.6,2.2], meat:[37.5,2.6,2.2], bakery:[51.7,2.6,2.2], frozen:[57.4,2.6,18.5], service:[53,1.6,35.4]};
+  AREAS.forEach(a=>L(...AL[a.id],'lb-area',tE(a.n)));
+  L(31,1.4,37.8,'lb-area','แคชเชียร์');
+  L(7,.3,D+1.6,'lb-entr','ทางเข้า');
+  L(0,0,0,'lb-me','คุณอยู่ที่นี่').me = true;
+  const pinL = L(0,0,0,'lb-pin',''); pinL.on=false;
+  const v3 = new THREE.Vector3();
+  function placeLabels(){
+    const w = host.clientWidth, h = host.clientHeight, far = C.position.distanceTo(ctl.target);
+    for(const o of labels){
+      if(!o.on){ o.el.style.display='none'; continue; }
+      if(o.me) o.p.set(me.position.x, 0, me.position.z);
+      v3.copy(o.p).project(C);
+      const vis = v3.z<1 && v3.x>-1.2 && v3.x<1.2 && v3.y>-1.2 && v3.y<1.2;
+      o.el.style.display = vis ? '' : 'none'; if(!vis) continue;
+      let px = (v3.x*.5+.5)*w; const py = (-v3.y*.5+.5)*h;
+      if(o===pinL||o.me){ const hw = o.el.offsetWidth/2 + 8; px = Math.min(Math.max(px, hw), w-hw); } // keep the pin card on screen
+      o.el.style.transform = `translate(${px}px,${py}px) translate(-50%,${o===pinL?'-100%':o.me?'-160%':'-50%'})`;
+      const sm = o.el.querySelector('[data-far]'); if(sm) sm.style.display = far>62 ? 'none' : '';
+    }
+    // keep the pin and "you are here" readable: hide other labels they overlap
+    const keep = labels.filter(o=>o.on && (o===pinL||o.me) && o.el.style.display!=='none').map(o=>o.el.getBoundingClientRect());
+    if(keep.length) for(const o of labels){
+      if(!o.on || o===pinL || o.me || o.el.style.display==='none') continue;
+      const r = o.el.getBoundingClientRect();
+      if(keep.some(k=>r.left<k.right+4 && r.right>k.left-4 && r.top<k.bottom+4 && r.bottom>k.top-4)) o.el.style.display='none';
+    }
+  }
 
   M.setRoute = (r, sp, name) => {
     if(routeObj){ S.remove(routeObj); routeObj=null; } movers.forEach(m=>S.remove(m)); movers=[];
-    if(glow){ S.remove(glow); glow=null; } if(pinLabel){ pin.remove(pinLabel); pinLabel=null; }
-    if(!r){ pin.visible=false; curve=null; return; }
+    if(glow){ S.remove(glow); glow=null; }
+    if(!r){ pin.visible=false; pinL.on=false; curve=null; return; }
     const path = new THREE.CurvePath();
-    for(let i=1;i<r.pts.length;i++){ const a=r.pts[i-1], b=r.pts[i]; path.add(new THREE.LineCurve3(new THREE.Vector3(a[0],.12,a[1]), new THREE.Vector3(b[0],.12,b[1]))); }
+    for(let i=1;i<r.pts.length;i++){ const a=r.pts[i-1], b=r.pts[i]; path.add(new THREE.LineCurve3(new THREE.Vector3(a[0],.06,a[1]), new THREE.Vector3(b[0],.06,b[1]))); }
     curve = path;
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(path, 240, .42, 10, false), new THREE.MeshStandardMaterial({color:'#4285f4', emissive:'#1a73e8', emissiveIntensity:.4}));
-    const edge = new THREE.Mesh(new THREE.TubeGeometry(path, 240, .6, 10, false), new THREE.MeshBasicMaterial({color:'#0d47a1'}));
-    edge.position.y=-.06; routeObj = new THREE.Group(); routeObj.add(edge, tube); S.add(routeObj);
-    for(let i=0;i<7;i++){ const m=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8), new THREE.MeshBasicMaterial({color:'#ffffff'})); m.userData.o=i/7; movers.push(m); S.add(m); }
+    const line = new THREE.Mesh(new THREE.TubeGeometry(path, 300, .34, 8, false), new THREE.MeshBasicMaterial({color:'#1a73e8'}));
+    const edge = new THREE.Mesh(new THREE.TubeGeometry(path, 300, .5, 8, false), new THREE.MeshBasicMaterial({color:'#ffffff'}));
+    line.scale.y = edge.scale.y = .12; line.position.y = .06; edge.position.y = .01;
+    routeObj = new THREE.Group(); routeObj.add(edge, line); S.add(routeObj);
+    for(let i=0;i<10;i++){ const m=disc(.15,'#ffffff',.0); m.userData.o=i/10; movers.push(m); S.add(m); }
     pin.visible = true; pin.position.set(sp.x, 0, sp.z);
-    glow = new THREE.Mesh(new THREE.BoxGeometry(1.4,.55,1.4), new THREE.MeshBasicMaterial({color:'#ff6b2c',transparent:true,opacity:.45}));
-    glow.position.set(sp.x, .15+(name.lv||1)*.55, sp.z); S.add(glow);
-    pinLabel = label(name.t, {bg:'#ffffff', color:'#ea4335', h:1.6, fs:38, depth:false}); pinLabel.position.set(0,5.6,0); pin.add(pinLabel);
+    glow = new THREE.Mesh(new THREE.BoxGeometry(1.2,.42,1.2), new THREE.MeshBasicMaterial({color:'#ea4335',transparent:true,opacity:.25,depthWrite:false}));
+    glow.position.set(sp.x, (LV[(name.lv||1)-1]||.5)+.21, sp.z); S.add(glow);
+    pinL.on = true; pinL.p.set(sp.x, 3.6, sp.z); pinL.el.innerHTML = `<b>${esc(name.t)}</b>${name.sub?`<span class="small">${esc(name.sub)}</span>`:''}`;
     const xs=r.pts.map(p=>p[0]), zs=r.pts.map(p=>p[1]);
     fly({x1:Math.min(...xs),x2:Math.max(...xs),z1:Math.min(...zs),z2:Math.max(...zs)});
   };
 
   let mode3d = true, anim = null, lastBox = null, lastWf = 1;
-  const sheetFrac = () => { const h = host.clientHeight || 1; return Math.min(.65, (($('sheet').offsetHeight||0)+76)/h); };
+  const sheetFrac = () => { const h = host.clientHeight || 1; return Math.min(.6, ($('sheet').offsetHeight||0)/h); };
   function fit(b, instant, wf=1){
     lastBox = b;
-    const cx=(b.x1+b.x2)/2, cz=(b.z1+b.z2)/2, sx=(b.x2-b.x1)+(wf<1?3:12), sz=(b.z2-b.z1)+4;
+    // portrait phones look at the store from its left wall, so the long side runs up the screen and the entrance sits at the bottom
+    const port = C.aspect < .9;
+    if(port && wf<1) wf = .95;
+    const cx=(b.x1+b.x2)/2, cz=(b.z1+b.z2)/2;
+    const sx = port ? (b.z2-b.z1)+(wf<1?2:16) : (b.x2-b.x1)+(wf<1?3:12), sz = port ? (b.x2-b.x1)+(wf<1?2:10) : (b.z2-b.z1)+4;
     const vf = C.fov*Math.PI/180, hf = 2*Math.atan(Math.tan(vf/2)*C.aspect);
-    const usable = Math.max(.35, 1 - sheetFrac() - .16); // part of screen not under sheet/search bar
-    const dist = Math.max(sz/(2*Math.tan(vf/2)*usable) * (mode3d?.8:1), sx/(2*Math.tan(hf/2))*wf) ;
+    const usable = Math.max(.35, 1 - sheetFrac() - (port&&!mode3d?.24:.16));
+    const dist = Math.max(sz/(2*Math.tan(vf/2)*usable) * (mode3d?(port?.95:.8):1), sx/(2*Math.tan(hf/2))*wf);
     const tgt = new THREE.Vector3(cx, 0, cz);
-    // shift the look-at point down-screen so the content sits above the sheet
     const shift = (sheetFrac() - .12) * 2*Math.tan(vf/2)*dist * .5;
-    tgt.z += mode3d ? shift*1.1 : shift;
-    const off = mode3d ? new THREE.Vector3(0, dist*.86, dist*.5) : new THREE.Vector3(0, dist, .001);
+    const sh = port ? shift*.75 : mode3d ? shift*1.1 : shift;
+    if(port) tgt.x -= sh; else tgt.z += sh;
+    const off = port ? (mode3d ? new THREE.Vector3(-dist*.54, dist*.84, 0) : new THREE.Vector3(-.001, dist, 0))
+                     : (mode3d ? new THREE.Vector3(0, dist*.84, dist*.54) : new THREE.Vector3(0, dist, .001));
     const pos = tgt.clone().add(off);
     if(instant){ ctl.target.copy(tgt); C.position.copy(pos); ctl.update(); return; }
-    lastWf = wf; anim = {t0:performance.now(), d:M.dur||1000, a:{p:C.position.clone(), t:ctl.target.clone()}, b:{p:pos, t:tgt}};
+    lastWf = wf; anim = {t0:performance.now(), d:M.dur||900, a:{p:C.position.clone(), t:ctl.target.clone()}, b:{p:pos, t:tgt}};
   }
   function fly(b, wf){ fit(b, false, wf); }
   const WHOLE = {x1:0,x2:W,z1:-1,z2:D+2};
   M.whole = () => fly(WHOLE, .72);
-  M.toggle = () => { mode3d=!mode3d; ctl.maxPolarAngle = mode3d?1.2:0.001; ctl.minPolarAngle = 0; fit(lastBox||WHOLE, false, lastBox?lastWf:.72); return mode3d; };
+  M.toggle = () => { mode3d=!mode3d; ctl.maxPolarAngle = mode3d?1.15:0.001; fit(lastBox||WHOLE, false, lastBox?lastWf:.72); return mode3d; };
   M.focusZone = id => { const a=area(id); if(a) fly({x1:a.x1-3,x2:a.x2+3,z1:a.z1-3,z2:a.z2+3}); };
 
   const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(); let down=null;
@@ -630,7 +691,7 @@ function initMap(){
   function resize(){ const w=host.clientWidth, h=host.clientHeight; if(!w||!h) return; R.setSize(w,h,false); C.aspect=w/h; C.updateProjectionMatrix(); }
   const ro = new ResizeObserver(resize); ro.observe(host); resize();
   fit(WHOLE, true, .72);
-  M.intro = () => { C.position.set(30,150,120); ctl.target.set(30,0,20); ctl.update(); M.dur = 2200; fit(WHOLE, false, .72); M.dur = 0; };
+  M.intro = () => { if(C.aspect<.9) C.position.set(-90,140,20); else C.position.set(30,140,110); ctl.target.set(30,0,20); ctl.update(); M.dur = 1800; fit(WHOLE, false, .72); M.dur = 0; };
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function loop(t){
@@ -639,12 +700,12 @@ function initMap(){
     if(anim){ let k=Math.min(1,(t-anim.t0)/anim.d); const e = reduce?1:1-Math.pow(1-k,3);
       C.position.lerpVectors(anim.a.p, anim.b.p, e); ctl.target.lerpVectors(anim.a.t, anim.b.t, e); if(k>=1) anim=null; }
     ctl.update();
-    const s = t/1000, ph = reduce?0:(s%1.6)/1.6;
-    halo.scale.setScalar(1 + ph*.8); halo.material.opacity = .4*(1-ph);
-    if(pin.visible){ pinBody.position.y = 2.9 + (reduce?0:Math.sin(s*3)*.25); const q = reduce?0:(s%1.4)/1.4; pinRing.scale.setScalar(1+q*.9); pinRing.material.opacity = .45*(1-q); }
-    if(curve && movers.length){ movers.forEach(m=>{ const u=((reduce?0:s*.16)+m.userData.o)%1; const p=curve.getPointAt(u); m.position.set(p.x,.32,p.z); }); }
-    if(glow) glow.material.opacity = .3 + .2*Math.sin(s*4);
+    const s = t/1000, ph = reduce?0:(s%2)/2;
+    halo.scale.setScalar(.6 + ph*.8); halo.material.opacity = .28*(1-ph);
+    if(pin.visible){ pinBody.position.y = 2.1 + (reduce?0:Math.sin(s*2.4)*.12); const q = reduce?0:(s%1.8)/1.8; pinRing.scale.setScalar(.6+q*1.2); pinRing.material.opacity = .35*(1-q); }
+    if(curve && movers.length){ movers.forEach(m=>{ const u=((reduce?0:s*.08)+m.userData.o)%1; const p=curve.getPointAt(u); m.position.set(p.x,.1,p.z); }); }
     R.render(S,C);
+    placeLabels();
   }
   requestAnimationFrame(loop);
   M.ready = true;
@@ -654,10 +715,10 @@ function initMap(){
 const sess = { searched: [], missing: [], buy: {}, why: {}, probs: new Set(), sat: 0, wants: new Set() };
 const toast = t => { $('toast').textContent=t; $('toast').classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>$('toast').classList.remove('on'),2400); };
 const sheet = $('sheet');
-function setSheet(html){ sheet.innerHTML = '<div class="handle"></div>' + html; sheet.scrollTop = 0; $('fabs').style.bottom = (sheet.offsetHeight + 88) + 'px'; }
-function homeSheet(){ setSheet(`<b>ค้นหาสินค้า หรือแตะชั้นวางบนแผนที่</b><div class="small">ลากเพื่อเลื่อนแผนที่ · ใช้สองนิ้วเพื่อซูมและหมุน</div>`); }
+function setSheet(html){ sheet.innerHTML = '<div class="handle"></div>' + html; sheet.scrollTop = 0; $('fabs').style.bottom = (sheet.offsetHeight + 12) + 'px'; }
+function homeSheet(){ setSheet(`<div class="shtitle"><h3>Demo Store · สาขาสาธิต</h3><span class="small">เปิด 08:00–22:00</span></div><div class="small">ค้นหาสินค้าหรือแตะชั้นวางบนแผนที่เพื่อดูรายละเอียด</div>`); }
 $('consent').addEventListener('change', e => { $('start').disabled = !e.target.checked; });
-$('start').onclick = () => { consentOK = true; log({type:'scan'}); $('welcome').style.display='none'; homeSheet(); M.intro && M.intro(); setTimeout(()=>toast('แตะช่องค้นหาด้านบนเพื่อเริ่ม'),1600); };
+$('start').onclick = () => { consentOK = true; log({type:'scan'}); $('welcome').style.display='none'; homeSheet(); M.intro && M.intro(); };
 
 function show(s){
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on', x.id==='s-'+s));
@@ -689,7 +750,7 @@ function doSearch(){
   if(!hits.length && !zones.length){
     if(!sess.missing.includes(q)) sess.missing.push(q);
     M.setRoute && M.setRoute(null);
-    setSheet(`<h3>ไม่พบ "${esc(q)}" ในสาขานี้</h3><p class="small" style="margin:0 0 10px">เราบันทึกไว้แล้วว่ามีลูกค้าอยากได้สินค้านี้ เพื่อแจ้งร้านและแบรนด์</p><div class="row2"><button id="askstaff">เรียกพนักงานช่วยหา</button><button id="tofb">บอกว่าอยากให้มีอะไร</button></div>`);
+    setSheet(`<h3>ไม่พบ “${esc(q)}” ในสาขานี้</h3><p class="small" style="margin:0 0 10px">ระบบได้บันทึกคำขอของคุณแล้ว เพื่อให้ร้านพิจารณานำเข้าสินค้า</p><div class="row2"><button id="askstaff">ติดต่อพนักงาน</button><button id="tofb">แนะนำสินค้า</button></div>`);
     $('askstaff').onclick = e => { e.target.textContent='แจ้งพนักงานแล้ว'; e.target.disabled=true; };
     $('tofb').onclick = () => show('feedback');
     M.whole && M.whole();
@@ -697,26 +758,26 @@ function doSearch(){
   }
   const cat = hits[0]?.cat;
   if(cat && !sess.searched.includes(cat)) sess.searched.push(cat);
-  setSheet(`<div class="small">พบ ${hits.length+zones.length} รายการ</div>
-    ${zones.map(a=>`<div class="res"><div class="t"><b>${esc(a.n)}</b><div class="small">โซนในร้าน</div></div><button class="go navbtn" data-zone="${a.id}">นำทาง</button></div>`).join('')}
-    ${hits.map(p=>`<div class="res"><div style="width:40px;height:54px;flex:none">${art(p)}</div><div class="t"><b>${esc(p.brand)}</b> ${esc(p.name)}<div class="small">${p.price} บาท · ${esc(where(p))}${p.promo?` · <span class="tag">${esc(p.promo)}</span>`:''}</div></div><button class="go navbtn" data-id="${p.id}">นำทาง</button></div>`).join('')}
-    ${cat && P.filter(p=>p.cat===cat).length>1 ? `<button style="width:100%;margin-top:8px" id="tocmp">เปรียบเทียบ${esc(cat)}ทุกยี่ห้อ</button>`:''}`);
+  setSheet(`<div class="shtitle"><h3>ผลการค้นหา</h3><span class="small">${hits.length+zones.length} รายการ</span></div>
+    ${zones.map(a=>`<div class="res"><div class="t"><b>${esc(a.n)}</b><div class="small">แผนก</div></div><button class="go navbtn" data-zone="${a.id}">นำทาง</button></div>`).join('')}
+    ${hits.map(p=>`<div class="res"><div style="width:40px;height:54px;flex:none">${art(p)}</div><div class="t"><b>${esc(p.brand)}</b> ${esc(p.name)}<div class="small">฿${p.price} · ${esc(where(p))}${p.promo?` <span class="tag">${esc(p.promo)}</span>`:''}</div></div><button class="go navbtn" data-id="${p.id}">นำทาง</button></div>`).join('')}
+    ${cat && P.filter(p=>p.cat===cat).length>1 ? `<button class="ghost" style="width:100%;margin-top:6px" id="tocmp">เปรียบเทียบ${esc(cat)}ทุกยี่ห้อ</button>`:''}`);
   bindSheet();
   if($('tocmp')) $('tocmp').onclick = () => { curCat = cat; show('compare'); };
-  if(hits[0]) M.setRoute && M.setRoute(route(hits[0].w), spot(hits[0].w), {t:hits[0].brand, lv:hits[0].lv});
+  if(hits[0]) M.setRoute && M.setRoute(route(hits[0].w), spot(hits[0].w), {t:hits[0].brand, sub:where(hits[0])+' · ชั้น '+hits[0].lv, lv:hits[0].lv});
   else if(zones[0]) M.setRoute && M.setRoute(route({a:zones[0].id}), spot({a:zones[0].id}), {t:zones[0].n, lv:1});
 }
-const etaHTML = r => `<div class="eta"><b>${Math.max(1,Math.round(r.secs/30)/2)} นาที</b><span class="small">${r.dist} เมตร · เดิน</span></div>`;
+const etaHTML = r => `<div class="eta"><b>${Math.max(1,Math.round(r.secs/30)/2)} นาที</b><span class="small">เดิน ${r.dist} ม.</span></div>`;
 const stepsHTML = (r, sub) => `<div class="dest"><span class="n"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12l5 5L20 7"/></svg></span><div><b>${esc(r.last)}</b>${sub?` · <span class="small">${esc(sub)}</span>`:''}</div></div>
-  <details class="route"><summary>ดูเส้นทางทีละขั้น (${r.steps.length} ขั้น) ▾</summary><ol class="steps">${r.steps.map((s,i)=>`<li><span class="n">${i+1}</span><div>${esc(s[0])}<div class="small">${s[1]} ม.</div></div></li>`).join('')}</ol></details>`;
+  <details class="route"><summary>เส้นทางทีละขั้น</summary><ol class="steps">${r.steps.map((s,i)=>`<li><span class="n">${i+1}</span><div>${esc(s[0])}<div class="small">${s[1]} ม.</div></div></li>`).join('')}</ol></details>`;
 function navTo(p){
   if(!$('s-map').classList.contains('on')) show('map');
   const r = route(p.w);
   log({type:'navigate', pid:p.id, cat:p.cat});
   if(!sess.searched.includes(p.cat)) sess.searched.push(p.cat);
-  setSheet(`${etaHTML(r)}<div><b>${esc(p.brand)}</b> ${esc(p.name)} · ${p.price} บาท</div>${stepsHTML(r, 'ชั้นที่ '+p.lv+' นับจากพื้น')}
-    <div class="row2"><button id="back">กลับไปผลค้นหา</button><button class="navbtn" id="cmpthis">เทียบยี่ห้ออื่น</button></div>`);
-  M.setRoute && M.setRoute(r, spot(p.w), {t:p.brand, lv:p.lv});
+  setSheet(`${etaHTML(r)}<div style="font-size:14px"><b>${esc(p.brand)}</b> ${esc(p.name)} · ฿${p.price}</div>${stepsHTML(r, 'ชั้นที่ '+p.lv+' จากพื้น')}
+    <div class="row2"><button id="back">ย้อนกลับ</button><button id="cmpthis">เทียบยี่ห้ออื่น</button></div>`);
+  M.setRoute && M.setRoute(r, spot(p.w), {t:p.brand, sub:where(p)+' · ชั้น '+p.lv, lv:p.lv});
   $('back').onclick = () => { if($('q').value.trim()) doSearch(); else homeSheet(); };
   $('cmpthis').onclick = () => { curCat = p.cat; show('compare'); };
 }
@@ -729,10 +790,10 @@ function navZone(id){
 M.onPick = d => {
   let html = '';
   if(d.zone==='aisle'){
-    html = d.ks.map(k=>{ const ps=P.filter(p=>p.w.k===k); return `<div class="res"><div class="t"><b>ทางเดิน ${k}</b> · ${esc(AISLES[k])}<div class="small">${ps.length? ps.map(p=>esc(p.brand+' '+p.name)).join(', ') : 'สินค้าทั่วไป'}</div></div>${ps[0]?`<button class="go navbtn" data-id="${ps[0].id}">นำทาง</button>`:''}</div>`; }).join('');
+    html = d.ks.map(k=>{ const ps=P.filter(p=>p.w.k===k); return `<div class="res"><div class="t"><b>ทางเดิน ${k}</b> · ${esc(AISLES[k])}<div class="small">${ps.length? ps.map(p=>esc(p.brand)).join(' · ') : 'สินค้าทั่วไป'}</div></div>${ps[0]?`<button class="go navbtn" data-id="${ps[0].id}">นำทาง</button>`:''}</div>`; }).join('');
   } else {
     const a = area(d.zone), ps = P.filter(p=>p.w.a===d.zone);
-    html = `<div class="res"><div class="t"><b>${esc(a.n)}</b><div class="small">${ps.length? ps.map(p=>esc(p.brand+' '+p.name)).join(', ') : 'โซนในร้าน'}</div></div><button class="go navbtn" data-zone="${a.id}">นำทาง</button></div>`;
+    html = `<div class="res"><div class="t"><b>${esc(a.n)}</b><div class="small">${ps.length? ps.map(p=>esc(p.brand)).join(' · ') : 'แผนก'}</div></div><button class="go navbtn" data-zone="${a.id}">นำทาง</button></div>`;
   }
   setSheet(html); bindSheet();
 };
@@ -740,18 +801,19 @@ $('recenter').onclick = () => M.whole && M.whole();
 $('dim').onclick = () => { if(M.toggle){ const is3d = M.toggle(); $('dim').textContent = is3d ? '2D' : '3D'; } };
 
 function art(p){
-  const c = p.col, t = esc(p.brand.slice(0,7));
-  const T = (y=70) => `<text x="40" y="${y}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="IBM Plex Sans Thai,sans-serif">${t}</text>`;
+  const c = p.col, t = esc(p.brand.slice(0,8)), g = 'g'+p.id+Math.random().toString(36).slice(2,6);
+  const F = `url(#${g})`;
+  const T = (y=70) => `<text x="40" y="${y}" text-anchor="middle" font-size="9" font-weight="600" fill="#fff" font-family="Noto Sans Thai,sans-serif">${t}</text>`;
   const shapes = {
-    carton:`<path d="M18 30 L30 16 H50 L62 30 V106 H18Z" fill="#fff" stroke="#cfd6df"/><path d="M30 16 L40 5 L50 16Z" fill="#eef2f6" stroke="#cfd6df"/><rect x="18" y="46" width="44" height="40" fill="${c}"/>${T()}`,
-    bottle:`<rect x="33" y="4" width="14" height="12" rx="3" fill="#333"/><path d="M26 22 Q26 16 33 16 H47 Q54 16 54 22 V104 Q54 110 48 110 H32 Q26 110 26 104Z" fill="${c}"/><rect x="28" y="52" width="24" height="30" rx="4" fill="rgba(255,255,255,.22)"/>${T()}`,
-    bag:`<path d="M16 16 H64 L60 108 H20Z" fill="${c}"/><path d="M16 16 Q40 8 64 16" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="3"/><circle cx="40" cy="44" r="12" fill="rgba(255,255,255,.3)"/>${T(76)}`,
-    tray:`<rect x="8" y="50" width="64" height="40" rx="6" fill="#d9c4a3"/>${[0,1,2,3,4].map(i=>`<ellipse cx="${16+i*12}" cy="54" rx="6" ry="8" fill="#f6e7d3"/>`).join('')}<rect x="8" y="72" width="64" height="18" fill="${c}"/>${T(85)}`,
-    bunch:`${[0,1,2,3].map(i=>`<path d="M${24+i*9} 24 Q${10+i*9} 70 ${30+i*9} 100" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round"/>`).join('')}<rect x="32" y="14" width="20" height="10" rx="3" fill="#6b8e23"/>`,
-    tub:`<path d="M14 40 H66 L60 100 H20Z" fill="${c}"/><rect x="10" y="30" width="60" height="12" rx="4" fill="#fff" stroke="#e5c2cf"/>${T()}`,
-    box:`<rect x="16" y="14" width="48" height="94" rx="4" fill="${c}"/><rect x="22" y="22" width="36" height="20" rx="3" fill="rgba(255,255,255,.25)"/>${T()}`
+    carton:`<path d="M18 30 L30 16 H50 L62 30 V106 H18Z" fill="#fbfbfa" stroke="#dfe3e8"/><path d="M30 16 L40 6 L50 16Z" fill="#f0f2f4" stroke="#dfe3e8"/><rect x="18" y="48" width="44" height="38" fill="${F}"/><rect x="18" y="30" width="44" height="3" fill="${c}" opacity=".6"/>${T(71)}`,
+    bottle:`<rect x="34" y="4" width="12" height="11" rx="2.5" fill="#2b2f35"/><path d="M27 24 Q27 16 34 16 H46 Q53 16 53 24 V104 Q53 110 47 110 H33 Q27 110 27 104Z" fill="${F}"/><rect x="29" y="52" width="22" height="30" rx="3" fill="#fff" opacity=".9"/><text x="40" y="70" text-anchor="middle" font-size="7.5" font-weight="600" fill="${c}" font-family="Noto Sans Thai,sans-serif">${t}</text>`,
+    bag:`<path d="M17 14 H63 L60 108 H20Z" fill="${F}"/><path d="M17 14 H63 V20 H17Z" fill="#000" opacity=".12"/><rect x="24" y="58" width="32" height="20" rx="3" fill="#fff" opacity=".18"/>${T(72)}`,
+    tray:`<rect x="8" y="52" width="64" height="38" rx="5" fill="#e3d3b8"/>${[0,1,2,3,4].map(i=>`<ellipse cx="${16+i*12}" cy="55" rx="5.5" ry="7.5" fill="#f7ecdd" stroke="#e0cfb5" stroke-width=".6"/>`).join('')}<rect x="8" y="72" width="64" height="18" fill="${F}"/>${T(84)}`,
+    bunch:`${[0,1,2,3].map(i=>`<path d="M${24+i*9} 26 Q${11+i*9} 70 ${30+i*9} 100" fill="none" stroke="${F}" stroke-width="10" stroke-linecap="round"/>`).join('')}<rect x="32" y="16" width="20" height="10" rx="3" fill="#6d7f3a"/>`,
+    tub:`<path d="M14 42 H66 L61 102 H19Z" fill="${F}"/><rect x="11" y="32" width="58" height="11" rx="3" fill="#fbfbfa" stroke="#e3e6ea"/>${T(76)}`,
+    box:`<rect x="17" y="14" width="46" height="94" rx="3" fill="${F}"/><rect x="17" y="14" width="46" height="6" fill="#000" opacity=".1"/>${T(64)}`
   };
-  return `<svg viewBox="0 0 80 112" aria-hidden="true" style="width:100%;height:100%">${shapes[p.art]||shapes.box}</svg>`;
+  return `<svg viewBox="0 0 80 116" aria-hidden="true" style="width:100%;height:100%"><defs><linearGradient id="${g}" x1="0" x2="1"><stop offset="0" stop-color="${c}"/><stop offset=".35" stop-color="${c}" stop-opacity=".88"/><stop offset="1" stop-color="${c}" stop-opacity="1"/></linearGradient></defs><ellipse cx="40" cy="111" rx="25" ry="3" fill="#000" opacity=".1"/>${shapes[p.art]||shapes.box}</svg>`;
 }
 
 let curCat = CATS[0];
@@ -760,14 +822,14 @@ function renderCmp(){
   const list = P.filter(p=>p.cat===curCat);
   const cheapest = Math.min(...list.map(p=>p.price)), multi = list.length>1;
   $('cmp').innerHTML = `<div class="prod">${list.map(p=>`<div class="pc ${p.price===cheapest&&multi?'best':''}">
-    ${p.price===cheapest&&multi?'<span class="badge">ถูกสุด</span>':''}
+    ${p.price===cheapest&&multi?'<span class="badge">ราคาดีที่สุด</span>':''}
     <div class="art">${art(p)}</div>
-    <b>${esc(p.brand)}</b><span class="small">${esc(p.name)}</span>
-    <span class="price">${p.price}<small style="font-size:15px"> บาท</small></span><span class="small">${esc(p.unit)}</span>
-    ${p.promo?`<span class="promo">${esc(p.promo)}</span>`:''}
-    <span class="ben"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--ok)"><path d="M5 12l5 5L20 7"/></svg>${esc(p.ben)}</span>
+    <span class="small" style="font-size:12px">${esc(p.brand)}</span><b>${esc(p.name)}</b>
     ${rateHTML(p.id)}
-    <span class="small">${esc(where(p))}</span><button class="rvbtn" data-rv="${p.id}">รีวิว & ให้ดาว</button><button class="navbtn" data-id="${p.id}">นำทาง</button>
+    <span class="price">฿${p.price}</span><span class="small" style="font-size:12px">${esc(p.unit)}</span>
+    ${p.promo?`<span class="promo">${esc(p.promo)}</span>`:''}
+    <span class="ben">${esc(p.ben)} · ${esc(where(p))}</span>
+    <div class="pcb"><button class="rvbtn" data-rv="${p.id}">รีวิว</button><button class="navbtn" data-id="${p.id}">นำทาง</button></div>
   </div>`).join('')}</div>`;
   $('cmp').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{ $('welcome').style.display='none'; show('map'); navTo(P.find(x=>x.id===b.dataset.id)); });
   $('cmp').querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>openRv(b.dataset.rv));
@@ -801,7 +863,7 @@ const starTxt = n => '★★★★★'.slice(0,Math.round(n)) + '☆☆☆☆☆
 function rateHTML(pid){
   const r = reviews(pid); if(!r.length) return '<span class="rate small">ยังไม่มีรีวิว</span>';
   const avg = r.reduce((a,x)=>a+x.stars,0)/r.length;
-  return `<span class="rate"><span class="stars">${starTxt(avg)}</span><b>${avg.toFixed(1)}</b><span class="small">(${r.length})</span></span>`;
+  return `<span class="rate"><span class="stars">★</span><b>${avg.toFixed(1)}</b><span class="small">(${r.length})</span></span>`;
 }
 let rvPid = null, rvStars = 0;
 function openRv(pid){ rvPid = pid; rvStars = 0; drawRv(); $('rv').classList.add('on'); }
@@ -811,25 +873,25 @@ function drawRv(){
   const keep = $('rvtext') ? $('rvtext').value : '';
   $('rvbox').innerHTML = `<div class="handle"></div>
     <div class="rvhead"><div style="width:52px;height:70px;flex:none">${art(p)}</div><div style="flex:1"><b>${esc(p.brand)}</b> ${esc(p.name)}<div class="rate"><span class="big">${avg?avg.toFixed(1):'–'}</span><div><span class="stars">${starTxt(avg)}</span><span class="small" style="display:block">${r.length} รีวิว</span></div></div></div><button id="rvclose" aria-label="ปิด" style="border:0;background:none"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="card" style="box-shadow:none;background:light-dark(#f7f9fb,#101d2b)">
-      <b>ให้ดาวสินค้านี้</b>
+    <div class="card" style="background:#f8f9fa">
+      <b>ให้คะแนนสินค้านี้</b>
       <div class="pick" id="rvpick">${[1,2,3,4,5].map(n=>`<button data-n="${n}" class="${n<=rvStars?'on':''}" aria-label="${n} ดาว">★</button>`).join('')}</div>
-      <textarea id="rvtext" placeholder="เขียนความเห็น เช่น รสชาติ คุ้มราคาไหม"></textarea>
+      <textarea id="rvtext" placeholder="เล่าประสบการณ์การใช้สินค้า (ไม่บังคับ)"></textarea>
       <button class="pri" id="rvsend" style="margin-top:10px" ${rvStars?'':'disabled'}>ส่งรีวิว</button>
       <div class="small" id="rvmsg" style="margin-top:6px"></div>
     </div>
-    <h3 style="margin-top:6px">รีวิวจากลูกค้า</h3>
-    ${r.length ? r.map(x=>`<div class="rvitem"><span class="stars">${starTxt(x.stars)}</span> ${x.sample?'<span class="tag" style="background:light-dark(#eef2f6,#1b2b3d);color:var(--mute)">ตัวอย่าง</span>':''}${x.t?`<span class="small">${new Date(x.t).toLocaleDateString('th-TH',{day:'numeric',month:'short'})}</span>`:''}<div>${esc(x.text||'(ให้ดาวอย่างเดียว)')}</div></div>`).join('') : '<p class="small">ยังไม่มีรีวิว เป็นคนแรกที่รีวิวสินค้านี้</p>'}`;
+    <h3 style="margin-top:6px">รีวิวทั้งหมด</h3>
+    ${r.length ? r.map(x=>`<div class="rvitem"><span class="stars">${starTxt(x.stars)}</span> ${x.sample?'<span class="stag">ตัวอย่าง</span>':''}${x.t?`<span class="small">${new Date(x.t).toLocaleDateString('th-TH',{day:'numeric',month:'short'})}</span>`:''}${x.text?`<div style="margin-top:2px">${esc(x.text)}</div>`:''}</div>`).join('') : '<p class="small">ยังไม่มีรีวิวสำหรับสินค้านี้</p>'}`;
   $('rvtext').value = keep;
   $('rvclose').onclick = () => $('rv').classList.remove('on');
   $('rvpick').onclick = e => { const b=e.target.closest('button'); if(!b) return; rvStars=+b.dataset.n; $('rvpick').querySelectorAll('button').forEach(x=>x.classList.toggle('on', +x.dataset.n<=rvStars)); $('rvsend').disabled=false; };
   $('rvsend').onclick = () => {
-    if(!consentOK){ $('rvmsg').textContent = 'กรุณากด "ยินยอม" และ "เริ่มช้อป" ที่หน้าแผนที่ก่อน จึงจะส่งรีวิวได้'; return; }
+    if(!consentOK){ $('rvmsg').textContent = 'กรุณากดยินยอมและเริ่มใช้งานที่หน้าแผนที่ก่อนส่งรีวิว'; return; }
     const text = $('rvtext').value.trim().slice(0,200);
     const ev = {type:'compare', cat:p.cat, pid:p.id, stars:rvStars, text};
     log(ev); myRv.push({...ev, sid, t:Date.now()});
     $('rvtext').value=''; rvStars=0; drawRv(); renderCmpQuiet();
-    $('rvmsg').textContent = 'ขอบคุณสำหรับรีวิว!';
+    $('rvmsg').textContent = 'ส่งรีวิวเรียบร้อยแล้ว';
   };
 }
 $('rv').addEventListener('click', e => { if(e.target.id==='rv') $('rv').classList.remove('on'); });
@@ -840,8 +902,8 @@ $('cats').onclick = e => { const b=e.target.closest('button'); if(b){ curCat=b.d
 const faceSVG = v => { const m = {1:'M8 17 Q12 13 16 17',2:'M8 16 Q12 14 16 16',3:'M8 15 H16',4:'M8 14 Q12 17 16 14',5:'M7 13 Q12 19 17 13'}[v]; return `<svg viewBox="0 0 24 24" class="i"><circle cx="12" cy="12" r="10"/><circle cx="9" cy="9.5" r=".8" fill="currentColor"/><circle cx="15" cy="9.5" r=".8" fill="currentColor"/><path d="${m}"/></svg>`; };
 $('probs').innerHTML = PROBS.map(p=>`<button class="chip" data-p="${esc(p)}">${esc(p)}</button>`).join('');
 $('probs').onclick = e => { const b=e.target.closest('button'); if(!b) return; const p=b.dataset.p;
-  if(p==='ไม่มีปัญหา'){ const had=sess.probs.has(p); sess.probs.clear(); if(!had) sess.probs.add(p); }
-  else { sess.probs.delete('ไม่มีปัญหา'); sess.probs.has(p)?sess.probs.delete(p):sess.probs.add(p); }
+  if(p==='ไม่พบปัญหา'){ const had=sess.probs.has(p); sess.probs.clear(); if(!had) sess.probs.add(p); }
+  else { sess.probs.delete('ไม่พบปัญหา'); sess.probs.has(p)?sess.probs.delete(p):sess.probs.add(p); }
   $('probs').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on', sess.probs.has(c.dataset.p))); checkSend(); };
 $('faces').innerHTML = FACES.map(([v,l])=>`<button data-v="${v}" aria-label="${l}">${faceSVG(v)}${l}</button>`).join('');
 $('faces').onclick = e => { const b=e.target.closest('button'); if(!b) return; sess.sat=+b.dataset.v; $('faces').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); checkSend(); };
@@ -854,7 +916,7 @@ function checkSend(){
 function renderFB(){
   const items = sess.searched;
   $('buybox').style.display = items.length ? 'block' : 'none';
-  $('buylist').innerHTML = items.map(c=>`<div><div class="buy"><span>${esc(c)}</span><div class="seg" data-c="${esc(c)}"><button class="${sess.buy[c]===true?'on':''}" data-v="1">ซื้อแล้ว</button><button class="no ${sess.buy[c]===false?'on':''}" data-v="0">ไม่ซื้อ</button></div></div>
+  $('buylist').innerHTML = items.map(c=>`<div><div class="buy"><span>${esc(c)}</span><div class="seg" data-c="${esc(c)}"><button class="${sess.buy[c]===true?'on':''}" data-v="1">ซื้อ</button><button class="no ${sess.buy[c]===false?'on':''}" data-v="0">ไม่ได้ซื้อ</button></div></div>
     <div class="chips wrap why" data-c="${esc(c)}" style="display:${sess.buy[c]===false?'flex':'none'};margin:0 0 8px">${WHY.map(w=>`<button class="chip ${sess.why[c]===w?'on':''}" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>`).join('');
   $('buylist').querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ sess.buy[b.parentElement.dataset.c]=b.dataset.v==='1'; renderFB(); });
   $('buylist').querySelectorAll('.why button').forEach(b=>b.onclick=()=>{ sess.why[b.parentElement.dataset.c]=b.dataset.w; renderFB(); });
@@ -871,9 +933,8 @@ $('send').onclick = () => {
   for(let i=0;x<212;i++){ const w = 1 + (sd[i%sd.length]+i)%3; bars += `<rect x="${x}" y="2" width="${w}" height="46" fill="#111"/>`; x += w + 1 + (sd[(i+3)%sd.length]%2); }
   $('barcode').innerHTML = bars;
   const exp = new Date(); exp.setHours(23,59,0,0);
-  $('cexp').textContent = 'ใช้ได้ถึง ' + exp.toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}) + ' · 1 ครั้งต่อคน';
+  $('cexp').textContent = 'ใช้ได้ถึง ' + exp.toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}) + ' · ใช้ได้ 1 ครั้ง';
   $('fb').style.display='none'; $('cpn').style.display='block'; $('s-feedback').scrollTo(0,0);
-  const cf = document.createElement('div'); cf.className='confetti'; cf.innerHTML = Array.from({length:60},(_,i)=>`<i style="left:${Math.random()*100}%;background:${['#ff6b2c','#1a73e8','#f2c230','#1e9e6a','#e85d4a'][i%5]};animation-delay:${Math.random()*.6}s;animation-duration:${1.8+Math.random()*1.4}s"></i>`).join(''); document.body.appendChild(cf); setTimeout(()=>cf.remove(),4000);
 };
 $('again').onclick = () => { location.hash='shop'; try{sessionStorage.removeItem('ss-sid')}catch(e){} location.reload(); };
 
@@ -881,9 +942,9 @@ $('again').onclick = () => { location.hash='shop'; try{sessionStorage.removeItem
 const BASE = { // made-up demo numbers
   scans: 1240, feedback: 512,
   intent: {'นม':[320,214],'แชมพู':[260,118],'น้ำยาล้างจาน':[190,142],'ข้าว':[170,131],'ขนม':[150,121],'ไข่':[120,97],'ไอศกรีม':[90,61],'กาแฟ':[80,66],'ผลไม้':[70,59],'เครื่องปรุง':[60,51]},
-  why: {'ราคาแพงไป':96,'ของหมด':71,'หาไม่เจอ':44,'เจอยี่ห้ออื่นดีกว่า':38,'แค่ดูไว้ก่อน':57},
+  why: {'ราคาสูง':96,'สินค้าหมด':71,'หาไม่เจอ':44,'เลือกยี่ห้ออื่น':38,'ยังไม่ต้องการ':57},
   miss: {'นมอัลมอนด์':48,'ซอสพริกเกาหลี':31,'แชมพูไม่มีซิลิโคน':27,'ขนมคีโต':22,'กาแฟดริปซอง':18},
-  prob: {'หาของไม่เจอ':141,'ของหมดชั้น':118,'คิวจ่ายเงินยาว':96,'ป้ายราคาไม่ชัด':63,'โปรโมชันไม่ชัด':52,'ไม่มีปัญหา':170},
+  prob: {'หาสินค้าไม่เจอ':141,'สินค้าหมด':118,'รอคิวชำระเงินนาน':96,'ป้ายราคาไม่ชัดเจน':63,'โปรโมชันไม่ชัดเจน':52,'ไม่พบปัญหา':170},
   sat: {1:12,2:31,3:118,4:221,5:130}
 };
 let mixSample = !SHEET_URL;
@@ -906,7 +967,7 @@ function heat(intent){
   for(const [cat,[se,bo]] of Object.entries(intent)){
     const p = P.find(x=>x.cat===cat); if(!p || !se) continue;
     const sp = spot(p.w), r = 1 + 2.4*Math.sqrt(se/max), conv = bo/se;
-    const fill = conv<.5 ? '#e8461b' : conv<.7 ? '#ff8a4c' : '#ffc29e';
+    const fill = conv<.5 ? '#b42318' : conv<.7 ? '#ef6820' : '#fdb022';
     s += `<circle cx="${sp.x}" cy="${sp.z}" r="${r}" fill="${fill}" fill-opacity=".85" stroke="#fff" stroke-width=".25"/><text x="${sp.x}" y="${sp.z+.45}" font-size="1.25" text-anchor="middle" fill="#111" font-weight="700">${esc(cat)}</text>`;
   }
   $('heat').innerHTML = s;
@@ -929,7 +990,7 @@ function renderDash(){
   const gap = iRows.filter(r=>r[1]>=3).map(r=>[r[0], r[2]/r[1]]).sort((a,b)=>a[1]-b[1])[0];
   $('headline').textContent = gap ? `${gap[0]}: ค้นหา 100 ครั้ง ซื้อจริงแค่ ${Math.round(gap[1]*100)} ครั้ง` : 'ลูกค้าตั้งใจซื้อ vs ซื้อจริง';
   const users = new Set(ev.map(e=>e.sid)).size + (mixSample?S.scans:0), searches = ev.filter(e=>e.type==='search').length + (mixSample?Object.values(S.intent).reduce((a,v)=>a+v[0],0):0);
-  const K = [['คนที่เข้าใช้ (QR / NFC)', users],['จำนวนการค้นหา', searches],['ตอบแบบสอบถาม', fbs],['ค้นหาแล้วซื้อจริง', totS? Math.round(totB/totS*100)+'%':'–'],['หาไม่เจอ / อยากให้มี', notFound],['ความพึงพอใจเฉลี่ย', satAvg? satAvg.toFixed(1)+'/5':'–']];
+  const K = [['ผู้ใช้งาน', users],['การค้นหา', searches],['ตอบแบบสอบถาม', fbs],['อัตราค้นหาแล้วซื้อ', totS? Math.round(totB/totS*100)+'%':'–'],['คำขอสินค้าที่ไม่มี', notFound],['ความพึงพอใจเฉลี่ย', satAvg? satAvg.toFixed(1)+' / 5':'–']];
   $('kpis').innerHTML = K.map(k=>`<div class="kpi"><span class="small">${k[0]}</span><b>${esc(k[1])}</b></div>`).join('');
   bars('b-intent', iRows, iMax, r=>r[1]? Math.round(r[2]/r[1]*100)+'%':'–');
   const top = o => Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,6);
@@ -943,7 +1004,7 @@ function renderDash(){
   const rv = {}; ev.filter(e=>e.type==='compare'&&e.stars).forEach(e=>{ (rv[e.pid]=rv[e.pid]||[]).push(e); });
   const rrows = Object.entries(rv).map(([pid,list])=>{ const p=P.find(x=>x.id===pid); const avg=list.reduce((a,e)=>a+ +e.stars,0)/list.length; const last=list.filter(e=>e.text).slice(-2).reverse(); return `<div class="rvitem"><b>${esc(p?p.brand+' '+p.name:pid)}</b> <span class="stars">${starTxt(avg)}</span> <b>${avg.toFixed(1)}</b> <span class="small" style="display:inline">(${list.length} รีวิว)</span>${last.map(e=>`<div class="small">“${esc(e.text)}”</div>`).join('')}</div>`; }).join('');
   $('b-rev').innerHTML = rrows || '<p class="small">ยังไม่มีรีวิว ลองให้ดาวในหน้าเปรียบเทียบสินค้า</p>';
-  const name = {scan:'เข้าใช้งาน (QR/NFC)', search:'ค้นหา', navigate:'นำทาง', compare:'เปรียบเทียบ', feedback:'ส่งแบบสอบถาม'};
+  const name = {scan:'เริ่มใช้งาน', search:'ค้นหา', navigate:'นำทาง', compare:'เปรียบเทียบ', feedback:'ส่งแบบสอบถาม'};
   const nm2 = e => e.type==='compare'&&e.stars ? 'รีวิว '+'★'.repeat(+e.stars||0)+' ' : null;
   const recent = ev.slice(-30).reverse();
   if(recent.length) $('feed').innerHTML = recent.map(e=>`<div><span class="small">${new Date(e.t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'})} · ${esc(e.sid||'')}</span><br>${esc(nm2(e)||name[e.type]||e.type)} ${e.q?'"'+esc(e.q)+'"'+(e.found?'':' (ไม่เจอ)'):''}${e.cat&&!e.q?esc(e.cat):''}${e.type==='feedback'?' · พอใจ '+esc(e.sat)+'/5':''}</div>`).join('');
