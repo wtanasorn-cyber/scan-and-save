@@ -430,7 +430,7 @@ function route(w){
 /* ===================== DATA LAYER =====================
    Every visitor's events go to a Google Sheet through an Apps Script web app.
    Paste the web app URL below (ends with /exec). Empty = this phone only. */
-const SHEET_URL = "";
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbxzzAzJSfCD8L6B5lmu_0_rLREKSFqm7jMB1CkDoJpRgoiVao1MmWeQfkwYRxVWo6NT/exec";
 let live = [];
 const KEY = 'ss-events';
 try{ live = JSON.parse(localStorage.getItem(KEY)||'[]') }catch(e){ live = [] }
