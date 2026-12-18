@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Scan & Save demo</title>
+<meta name="claude:search" content="A mobile web demo of a QR and NFC shopping helper for a supermarket. Shoppers search for a product and get a 3D store map with a route and step-by-step directions like Google Maps, compare similar products by price, promotion and benefits, then answer a short feedback form for a coupon. A brand dashboard shows searches versus purchases, a store heatmap, items shoppers could not find, problems and satisfaction.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&family=Kanit:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0b1420);--card:light-dark(#fff,#14212f);--ink:light-dark(#0f1d2c,#e9eef4);--mute:light-dark(#5b6b7c,#9fb0c2);--line:light-dark(#e1e6ec,#24364b);--blue:#12355b;--blue2:light-dark(#12355b,#8cbcf0);--nav:#1a73e8;--acc:#ff6b2c;--ok:#1e9e6a;--soft:light-dark(#fff1ea,#2b1b12);--sh:0 6px 24px rgba(10,30,60,.16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 14px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;width:100%;min-height:52px;font-size:17px}
+.pri:disabled{opacity:.45;cursor:default}
+.navbtn{background:var(--nav);border-color:var(--nav);color:#fff;font-weight:700}
+h1,h2,h3{line-height:1.15;margin:0 0 8px}
+.small{font-size:13px;color:var(--mute)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- phone app ---------- */
+#app{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;position:relative;background:var(--bg);overflow:hidden}
+.screen{flex:1;display:none;overflow:auto;position:relative}
+.screen.on{display:block}
+#s-map.on{display:block;overflow:hidden}
+#gl{position:absolute;inset:0;background:#dfe6ee}
+#gl canvas{display:block;width:100%;height:100%;touch-action:none}
+.float{position:absolute;left:12px;right:12px;top:12px;z-index:3}
+.sbar{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:28px;box-shadow:var(--sh);padding:4px 6px 4px 14px;min-height:52px}
+.sbar input{flex:1;border:0;background:none;font-size:16px;outline:none;min-height:44px}
+.sbar .logo{width:30px;height:30px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.sbar button{border:0;background:none;min-width:44px;padding:0;display:grid;place-items:center;color:var(--mute)}
+.chips{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{min-height:38px;border-radius:99px;font-size:14px;padding:6px 14px;white-space:nowrap;flex:none;box-shadow:0 2px 8px rgba(10,30,60,.1)}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.wrap{flex-wrap:wrap;overflow:visible}.wrap .chip{box-shadow:none}
+.fabs{position:absolute;right:12px;z-index:3;display:flex;flex-direction:column;gap:10px;transition:bottom .25s}
+.fab{width:48px;height:48px;border-radius:50%;border:0;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;padding:0;font-weight:700;font-size:14px;color:var(--blue2)}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(10,30,60,.18);padding:6px 16px 14px;max-height:46%;overflow:auto;transition:transform .25s}
+.handle{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.res{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.res:first-of-type{border-top:0}
+.res .t{flex:1}
+.res .go{min-height:40px;padding:4px 12px;font-size:14px}
+.tag{display:inline-block;background:var(--soft);color:var(--acc);font-weight:700;border-radius:6px;padding:0 6px;font-size:13px}
+.eta{display:flex;align-items:baseline;gap:10px}
+.eta b{font-size:26px;color:var(--ok)}
+.steps{list-style:none;padding:0;margin:10px 0;display:grid;gap:2px}
+.steps li{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0}
+.steps .n{width:30px;height:30px;border-radius:50%;background:light-dark(#e8f0fe,#1c2f48);color:var(--nav);display:grid;place-items:center;flex:none}
+.steps li.end .n{background:var(--acc);color:#fff}
+.row2{display:flex;gap:8px;margin-top:6px}.row2 button{flex:1}
+details.route summary{cursor:pointer;color:var(--nav);font-weight:500;padding:6px 0;min-height:36px;list-style:none}
+details.route summary::-webkit-details-marker{display:none}
+.dest{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:12px;padding:8px 12px;margin:8px 0 2px}
+.dest .n{width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;flex:none}
+.toast{position:absolute;left:50%;top:132px;transform:translateX(-50%);background:var(--blue);color:#fff;border-radius:99px;padding:6px 14px;font-size:14px;z-index:5;box-shadow:var(--sh);white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+#nogl{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:40px;color:#334}
+
+/* welcome overlay */
+#welcome{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(to bottom,rgba(18,53,91,.15),rgba(18,53,91,.92) 55%)}
+#welcome .box{padding:24px 20px 28px;color:#fff}
+#welcome h1{font-size:34px;margin-bottom:4px}
+.store{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.15);border-radius:99px;padding:4px 12px 4px 4px;font-size:14px;margin-bottom:14px}
+.store i{width:26px;height:26px;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:12px}
+.feat{display:grid;gap:10px;margin:16px 0}
+.feat div{display:flex;gap:12px;align-items:center}
+.feat span.ic{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none}
+.consent{display:flex;gap:10px;align-items:flex-start;margin:6px 0 14px;font-size:14px;color:#dbe7f5}
+.consent input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--acc)}
+
+/* tabs */
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+.tabs button{border:0;border-radius:0;background:none;font-size:13px;padding:6px 4px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:60px}
+.tabs button.on{color:var(--acc);font-weight:700}
+
+/* pages */
+.page{padding:16px 16px 28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.prod{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.pc{border:2px solid var(--line);border-radius:18px;padding:12px;background:var(--card);display:flex;flex-direction:column;gap:3px;position:relative}
+.pc.best{border-color:var(--acc)}
+.pc .art{height:110px;display:grid;place-items:center;background:light-dark(#f4f6f9,#0f1a27);border-radius:12px;margin-bottom:6px}
+.pc .art svg{height:96px;width:auto}
+.badge{position:absolute;top:10px;right:10px;background:var(--acc);color:#fff;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700}
+.price{font-size:24px;font-weight:700;line-height:1.1}
+.promo{background:var(--soft);color:var(--acc);border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700;align-self:flex-start}
+.ben{font-size:13px;display:flex;gap:4px;align-items:center}
+.pc button{margin-top:6px;min-height:40px;font-size:14px}
+.faces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.faces button{font-size:12px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.faces svg{width:30px;height:30px}
+.faces button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+textarea{width:100%;min-height:76px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px;font-size:16px;margin-top:8px}
+.buy{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.seg{display:flex;gap:6px}.seg button{min-height:38px;font-size:14px;padding:4px 12px}
+.seg button.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.seg button.no.on{background:#c0392b;border-color:#c0392b}
+.prog{display:flex;gap:6px;margin:6px 0 14px}.prog i{flex:1;height:6px;border-radius:3px;background:var(--line)}.prog i.on{background:var(--acc)}
+.coupon{background:var(--acc);color:#fff;border-radius:22px;padding:22px 20px;text-align:center;position:relative;overflow:hidden}
+.coupon:before,.coupon:after{content:"";position:absolute;top:62%;width:28px;height:28px;border-radius:50%;background:var(--bg)}
+.coupon:before{left:-14px}.coupon:after{right:-14px}
+.coupon .big{font-size:52px;font-weight:700;line-height:1;margin:6px 0}
+.code{background:#fff;color:#111;border-radius:14px;padding:12px;margin-top:18px}
+
+/* ---------- dashboard ---------- */
+#dash{display:none;max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+.dhead{background:var(--blue);color:#fff;margin:-20px -16px 20px;padding:26px 16px}
+.dhead h1{font-size:clamp(26px,4vw,42px)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi b{display:block;font-size:34px;line-height:1.1;color:var(--blue2)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.bars .r{display:grid;grid-template-columns:8em minmax(0,1fr) 3.5em;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.track{background:light-dark(#edf1f5,#1b2b3d);border-radius:6px;height:22px;position:relative;overflow:hidden}
+.track span{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.s1{background:#9db8d6}.s2{background:var(--acc)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.feed{max-height:340px;overflow:auto;font-size:14px}
+.feed div{padding:6px 0;border-top:1px solid var(--line)}
+.toggle{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.toggle button{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3);min-height:38px}
+.toggle button.on{background:#fff;color:var(--blue)}
+.wide{grid-column:1/-1}
+#heat{width:100%;height:auto;display:block;color:var(--ink)}
+#qrv{display:none;text-align:center;padding:30px 16px}
+#qrbox{display:inline-block;background:#fff;padding:16px;border-radius:16px;margin:16px 0}
+.live{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2ecc71;margin-right:6px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== aesthetic layer ===== */
+:root{--bg:light-dark(#f2f4f8,#0a121c);--line:light-dark(#e6eaf0,#22344a);--sh2:0 2px 6px rgba(15,35,70,.05),0 10px 28px rgba(15,35,70,.08)}
+h1,h2,h3,.price,.eta b,.coupon .big,.kpi b,.dhead h1{font-family:"Kanit","IBM Plex Sans Thai",sans-serif;font-weight:600;letter-spacing:0}
+h3{font-size:18px;font-weight:500}
+.card{border:0;box-shadow:var(--sh2);border-radius:22px;padding:16px}
+.chip{border-color:var(--line);background:var(--card);transition:background .15s,color .15s,transform .1s}
+.chip:active{transform:scale(.96)}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.wrap .chip{background:light-dark(#f4f6f9,#182838);border-color:transparent}
+.wrap .chip.on{background:var(--acc);color:#fff}
+.sbar{background:light-dark(rgba(255,255,255,.86),rgba(20,33,47,.86));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.float .chip{background:light-dark(rgba(255,255,255,.88),rgba(20,33,47,.88));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-color:transparent}
+.float .chip.on{background:var(--blue);color:#fff}
+#gl{background:radial-gradient(120% 80% at 50% 30%,#f7f9fc 0%,#dbe4ee 60%,#c9d5e3 100%)}
+.sheet{border-radius:26px 26px 0 0;padding:6px 18px 16px}
+.res{border-top-color:var(--line)}
+.navbtn{border-radius:99px;box-shadow:0 4px 12px rgba(26,115,232,.28)}
+.pri{border-radius:16px;background:linear-gradient(135deg,#ff8a3d,#ff5a1f);box-shadow:0 8px 20px rgba(255,107,44,.32)}
+.pri:disabled{box-shadow:none}
+.tabs{position:absolute;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:0;border-radius:24px;padding:4px;background:light-dark(rgba(255,255,255,.9),rgba(20,33,47,.9));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 10px 30px rgba(15,35,70,.18)}
+.tabs button{min-height:56px;border-radius:20px;transition:background .2s}
+.tabs button.on{background:var(--soft);color:var(--acc)}
+#app{padding-bottom:0}
+.screen{padding-bottom:84px}
+#s-map.on{padding-bottom:0}
+#s-map .sheet{bottom:76px;border-radius:26px;margin:0 10px;left:0;right:0}
+.hero{background:linear-gradient(145deg,#12355b 0%,#1d4f86 100%);color:#fff;padding:22px 18px 26px;border-radius:0 0 28px 28px;margin:0 0 -14px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,107,44,.35)}
+.hero h2{font-size:28px;margin:0 0 4px;position:relative}
+.hero .sub{color:#cfe0f3;font-size:14px;position:relative}
+.hero .prog{margin:14px 0 0;position:relative}.hero .prog i{background:rgba(255,255,255,.22)}.hero .prog i.on{background:#ff8a3d}
+.page{padding:0 0 24px}.in{padding:0 14px}
+#cats{background:var(--card);border-radius:20px;padding:10px;box-shadow:var(--sh2);margin:0 0 4px;position:relative}
+.pc{border:0;box-shadow:var(--sh2);border-radius:22px;padding:12px}
+.pc.best{box-shadow:0 0 0 2px var(--acc),var(--sh2)}
+.pc .art{background:radial-gradient(circle at 50% 40%,light-dark(#fff,#1b2b3d),light-dark(#eef2f7,#0f1a27));height:120px}
+.qn{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:15px;margin-right:8px;vertical-align:1px}
+.faces button{border-radius:16px;border-color:transparent;background:light-dark(#f4f6f9,#182838)}
+.faces button.on{background:var(--acc);border-color:var(--acc)}
+.seg button{border-radius:99px}
+textarea{border-color:transparent;background:light-dark(#f4f6f9,#182838);border-radius:16px}
+.coupon{background:linear-gradient(150deg,#ff8a3d 0%,#ff5a1f 60%,#e8461b 100%);border-radius:26px;box-shadow:0 18px 40px rgba(255,90,31,.35);margin-top:18px}
+.coupon .big{font-size:58px}
+.next{display:grid;gap:10px;margin-top:14px}
+.next div{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:var(--sh2);font-size:14px}
+.next span{width:36px;height:36px;border-radius:12px;background:var(--soft);color:var(--acc);display:grid;place-items:center;flex:none}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:fall 2.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.2}}
+#welcome{background:linear-gradient(to bottom,rgba(10,30,55,0) 0%,rgba(10,30,55,.55) 35%,rgba(12,38,68,.97) 62%)}
+#welcome h1{font-size:40px}
+.feat span.ic{background:rgba(255,138,61,.22);color:#ffb38a}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- MAP / SEARCH -->
+  <section class="screen on" id="s-map">
+    <div id="gl"></div>
+    <div id="nogl">แผนที่ 3D เปิดไม่ได้บนเครื่องนี้</div>
+    <div class="float">
+      <div class="sbar">
+        <span class="logo">S&amp;S</span>
+        <input id="q" type="search" placeholder="ค้นหาสินค้าในร้าน" autocomplete="off" aria-label="ค้นหาสินค้า" enterkeyhint="search">
+        <button id="clear" aria-label="ล้าง" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button id="go" aria-label="ค้นหา"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      </div>
+      <div class="chips" id="popular"></div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="fabs" id="fabs">
+      <button class="fab" id="dim" aria-label="สลับมุมมอง 2D/3D">2D</button>
+      <button class="fab" id="recenter" aria-label="กลับมุมมองทั้งร้าน"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+    </div>
+    <div class="sheet" id="sheet"></div>
+
+    <div id="welcome">
+      <div class="box">
+        <div class="store"><i>S&amp;S</i><span id="storeName">ซูเปอร์ตัวอย่าง สาขาสยาม</span></div>
+        <h1>ยินดีต้อนรับ</h1>
+        <div>แตะหรือสแกนครั้งเดียว ใช้ได้ตลอดการช้อปวันนี้ ไม่ต้องโหลดแอป</div>
+        <div class="feat">
+          <div><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>ค้นหาของ แล้วนำทางไปถึงชั้นวาง</div>
+          <div><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>เทียบราคา โปรโมชัน และจุดเด่น</div>
+          <div><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/><path d="M10 6v12" stroke-dasharray="2 2"/></svg></span>ตอบ 3 ข้อก่อนจ่ายเงิน รับคูปองทันที</div>
+        </div>
+        <label class="consent"><input type="checkbox" id="consent"><span>ยินยอมให้ร้านเก็บข้อมูลการค้นหาและคำตอบแบบไม่ระบุตัวตน เพื่อปรับปรุงร้านและสินค้า (PDPA) ยกเลิกได้ทุกเมื่อ</span></label>
+        <button class="pri" id="start" disabled>เริ่มช้อป</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPARE -->
+  <section class="screen" id="s-compare">
+    <div class="page">
+      <div class="hero"><h2>เปรียบเทียบสินค้า</h2><div class="sub">ราคา ราคาต่อหน่วย โปรโมชัน และจุดเด่น ในที่เดียว</div></div>
+      <div class="in">
+      <div class="chips wrap" id="cats"></div>
+      <div id="cmp"></div>
+      <p class="small">ราคา แบรนด์ และโปรโมชันในเดโมนี้เป็นข้อมูลสมมติ</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEEDBACK -->
+  <section class="screen" id="s-feedback">
+    <div class="page">
+      <div id="fb">
+        <div class="hero"><h2>ตอบ 3 ข้อ รับคูปอง</h2><div class="sub">ใช้เวลาไม่ถึง 30 วินาที ก่อนไปจ่ายเงิน</div><div class="prog" id="prog"><i></i><i></i><i></i></div></div>
+        <div class="in">
+        <div class="card" id="buybox">
+          <h3>ของที่คุณหาวันนี้ ได้ซื้อไหม?</h3>
+          <div id="buylist"></div>
+        </div>
+        <div class="card">
+          <h3><span class="qn">1</span>วันนี้เจอปัญหาอะไรบ้าง?</h3>
+          <div class="small">เลือกได้มากกว่า 1 ข้อ</div>
+          <div class="chips wrap" id="probs"></div>
+        </div>
+        <div class="card">
+          <h3><span class="qn">2</span>พอใจการช้อปวันนี้แค่ไหน?</h3>
+          <div class="faces" id="faces"></div>
+        </div>
+        <div class="card">
+          <h3><span class="qn">3</span>มีอะไรที่หาไม่เจอ หรืออยากให้ร้านมีเพิ่ม?</h3>
+          <div class="chips wrap" id="wantchips"></div>
+          <textarea id="want" placeholder="พิมพ์ได้เลย เช่น นมอัลมอนด์ ซอสเกาหลี"></textarea>
+        </div>
+        <button class="pri" id="send" disabled>ส่งคำตอบ รับคูปอง</button>
+        </div>
+      </div>
+      <div id="cpn" class="in" style="display:none">
+        <div class="coupon">
+          <div>ขอบคุณที่ช่วยให้ร้านดีขึ้น!</div>
+          <div class="big">ลด 20 บาท</div>
+          <div>เมื่อซื้อครบ 300 บาท แสดงที่แคชเชียร์วันนี้</div>
+          <div class="code"><svg id="barcode" viewBox="0 0 220 50" width="100%" height="60" aria-hidden="true"></svg><b id="ccode" style="letter-spacing:.08em"></b></div>
+          <div class="small" style="color:#ffe3d6;margin-top:10px" id="cexp"></div>
+        </div>
+        <div class="next">
+          <div><span><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>คำตอบของคุณช่วยให้ร้านเติมของที่หมดและจัดชั้นวางให้หาง่ายขึ้น</div>
+          <div><span><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>ครั้งหน้า แตะหรือสแกนที่ทางเข้าได้อีก</div>
+        </div>
+        <button style="width:100%;margin-top:14px" id="again">เริ่มใหม่ (สำหรับเดโม)</button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs">
+    <button data-s="map" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>แผนที่</button>
+    <button data-s="compare"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>เปรียบเทียบ</button>
+    <button data-s="feedback"><svg class="i" viewBox="0 0 24 24"><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/></svg>รับคูปอง</button>
+  </nav>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dash">
+  <div class="dhead">
+    <div class="small" style="color:#cfe0f3"><span class="live"></span>Insight dashboard สำหรับแบรนด์และร้าน</div>
+    <h1 id="headline">ลูกค้าตั้งใจซื้อ vs ซื้อจริง</h1>
+    <div class="toggle"><button id="mixAll">ข้อมูลตัวอย่าง + สด</button><button id="mixLive">เฉพาะข้อมูลสด</button><button id="toShop">เปิดหน้าลูกค้า</button></div>
+  </div>
+  <div class="small" id="syncinfo" style="margin:-8px 0 12px">ข้อมูลในเครื่องนี้เท่านั้น (ยังไม่ได้ต่อ Google Sheet)</div>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div class="card"><h3>สินค้าที่ถูกค้นหา เทียบกับที่ซื้อจริง</h3><div class="legend"><span><i class="s1"></i>ค้นหา</span><span><i class="s2"></i>ซื้อจริง</span></div><div class="bars" id="b-intent"></div></div>
+    <div class="card"><h3>ทำไมไม่ซื้อ</h3><div class="bars" id="b-why"></div></div>
+    <div class="card wide"><h3>แผนที่ความต้องการในร้าน</h3><div class="small">วงกลมใหญ่ = ถูกค้นหามาก · สีส้มเข้ม = ค้นหาแล้วซื้อจริงน้อย</div><svg id="heat" viewBox="-2 -2 64 44"></svg></div>
+    <div class="card"><h3>ค้นหาแล้วไม่เจอ / อยากให้มี</h3><div class="bars" id="b-miss"></div></div>
+    <div class="card"><h3>ปัญหาที่ลูกค้าเจอ</h3><div class="bars" id="b-prob"></div></div>
+    <div class="card"><h3>ความพึงพอใจ</h3><div class="bars" id="b-sat"></div></div>
+    <div class="card"><h3>กิจกรรมล่าสุด</h3><div class="feed" id="feed"><div class="small">ยังไม่มีข้อมูลสด ลองใช้หน้าลูกค้าดู</div></div></div>
+  </div>
+  <p class="small">ข้อมูลตัวอย่างเป็นตัวเลขสมมติเพื่อการสาธิต ข้อมูลสดมาจากทุกคนที่แตะหรือสแกนเข้าหน้าลูกค้า (ไม่ระบุตัวตน)</p>
+</div>
+
+<!-- QR POSTER -->
+<div id="qrv">
+  <h1>แตะหรือสแกน เพื่อช้อปและรับคูปอง</h1>
+  <p>แตะมือถือที่สติกเกอร์ NFC หรือสแกน QR ด้านล่าง<br>ค้นหาของ เทียบราคา รับส่วนลดทันที</p>
+  <div id="qrbox"></div>
+  <p class="small">Scan &amp; Save</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const APP_URL = "https://wtanasorn-cyber.github.io/scan-and-save/";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* =====================================================
+   STORE LAYOUT (metres). Store is 60 wide (x) by 40 deep (z).
+   Front wall z=40 with entrance at x 3..11. Back wall z=0.
+   ===================================================== */
+const W = 60, D = 40, FRONT = 30, BACK = 7.5;
+const GX = i => 14 + 5*i;                 // gondola centre x, i = 0..7
+const AX = k => 11.5 + 5*k;               // aisle k (1..7) walking line x
+const GZ1 = 11, GZ2 = 27;
+const SHORT = [null,'ปรุงรส','ข้าว/ของแห้ง','ขนม','เครื่องดื่ม','ของใช้ในบ้าน','ของใช้ส่วนตัว','แม่และเด็ก'];
+const AISLES = [null,'เครื่องปรุงรส','ข้าว & อาหารแห้ง','ขนมขบเคี้ยว','เครื่องดื่ม & กาแฟ','ของใช้ในบ้าน','ของใช้ส่วนตัว','แม่และเด็ก & สัตว์เลี้ยง'];
+const AREAS = [
+  {id:'produce',n:'ผักและผลไม้',x1:1.5,z1:10,x2:8,z2:27,c:'#7cc36b',k:'table',kw:'ผัก ผลไม้ fruit veg'},
+  {id:'dairy',n:'นม ไข่ แช่เย็น',x1:12,z1:0.8,x2:30,z2:3.4,c:'#9fd3f5',k:'chiller',kw:'นม ไข่ แช่เย็น dairy โยเกิร์ต'},
+  {id:'meat',n:'เนื้อสัตว์ & อาหารทะเล',x1:31,z1:0.8,x2:44,z2:3.4,c:'#f0a39a',k:'counter',kw:'เนื้อ หมู ไก่ ปลา กุ้ง อาหารทะเล meat'},
+  {id:'bakery',n:'เบเกอรี่',x1:45,z1:0.8,x2:58.5,z2:3.4,c:'#f2c879',k:'counter',kw:'ขนมปัง เบเกอรี่ เค้ก bakery'},
+  {id:'frozen',n:'อาหารแช่แข็ง',x1:56,z1:10,x2:58.8,z2:27,c:'#b8d8f7',k:'chiller',kw:'แช่แข็ง ไอศกรีม ไอติม frozen'},
+  {id:'service',n:'บริการลูกค้า',x1:48,z1:33,x2:58,z2:38,c:'#c9b8f0',k:'desk',kw:'บริการ ลูกค้า คืนสินค้า service'}
+];
+const CHECKOUT_X = [20,24.5,29,33.5,38,42.5];
+const START = {x:7, z:38.5};
+
+/* products (fictional brands and prices) */
+const P = [
+ {id:'m1',cat:'นม',name:'นมจืด UHT 1 ลิตร',brand:'ฟาร์มดี',price:49,unit:'49 บ./ลิตร',promo:'2 กล่อง 89',ben:'โปรตีนสูง',kw:'นม นมจืด milk',w:{a:'dairy',x:16},lv:2,art:'carton',col:'#2f7fd8'},
+ {id:'m2',cat:'นม',name:'นมจืด UHT 1 ลิตร',brand:'มิลค์เดย์',price:45,unit:'45 บ./ลิตร',promo:'',ben:'ราคาประหยัด',kw:'นม นมจืด milk',w:{a:'dairy',x:18.5},lv:2,art:'carton',col:'#e04b4b'},
+ {id:'m3',cat:'นม',name:'นมโอ๊ต 1 ลิตร',brand:'โอ๊ตลี่',price:79,unit:'79 บ./ลิตร',promo:'ลด 10%',ben:'ไม่มีแลคโตส',kw:'นม นมโอ๊ต oat',w:{a:'dairy',x:21},lv:3,art:'carton',col:'#c89b5a'},
+ {id:'e1',cat:'ไข่',name:'ไข่ไก่ เบอร์ 2 (10 ฟอง)',brand:'ฟาร์มสุข',price:52,unit:'5.2 บ./ฟอง',promo:'',ben:'ฟาร์มปลอดสาร',kw:'ไข่ ไข่ไก่ egg',w:{a:'dairy',x:27},lv:1,art:'tray',col:'#f0b44c'},
+ {id:'s1',cat:'แชมพู',name:'แชมพู 400 มล.',brand:'ไหมสวย',price:129,unit:'32 บ./100มล.',promo:'',ben:'ผมนุ่มลื่น',kw:'แชมพู สระผม shampoo',w:{k:6,z:16,s:'R'},lv:3,art:'bottle',col:'#c45fd0'},
+ {id:'s2',cat:'แชมพู',name:'แชมพูสมุนไพร 450 มล.',brand:'เฮิร์บแคร์',price:159,unit:'28 บ./100มล.',promo:'ลด 20%',ben:'สูตรอ่อนโยน',kw:'แชมพู สระผม สมุนไพร shampoo',w:{k:6,z:18.5,s:'R'},lv:2,art:'bottle',col:'#3aa76d'},
+ {id:'s3',cat:'แชมพู',name:'แชมพูขจัดรังแค 380 มล.',brand:'คลีนสกาล์ป',price:139,unit:'37 บ./100มล.',promo:'1 แถม 1',ben:'ลดรังแค',kw:'แชมพู รังแค shampoo',w:{k:6,z:21,s:'R'},lv:2,art:'bottle',col:'#2b6cb0'},
+ {id:'d1',cat:'น้ำยาล้างจาน',name:'น้ำยาล้างจาน 500 มล.',brand:'ใสสะอาด',price:35,unit:'7 บ./100มล.',promo:'',ben:'ขจัดคราบมัน',kw:'น้ำยาล้างจาน ล้างจาน',w:{k:5,z:15,s:'L'},lv:2,art:'bottle',col:'#2bb3c0'},
+ {id:'d2',cat:'น้ำยาล้างจาน',name:'น้ำยาล้างจานมะนาว 500 มล.',brand:'มะนาวเฟรช',price:39,unit:'7.8 บ./100มล.',promo:'1 แถม 1',ben:'กลิ่นมะนาว',kw:'น้ำยาล้างจาน ล้างจาน มะนาว',w:{k:5,z:17,s:'L'},lv:2,art:'bottle',col:'#9ccc2e'},
+ {id:'d3',cat:'น้ำยาล้างจาน',name:'น้ำยาล้างจานถนอมมือ 450 มล.',brand:'แฮนด์แคร์',price:42,unit:'9.3 บ./100มล.',promo:'',ben:'อ่อนโยนต่อมือ',kw:'น้ำยาล้างจาน ล้างจาน',w:{k:5,z:19,s:'L'},lv:3,art:'bottle',col:'#e889a8'},
+ {id:'r1',cat:'ข้าว',name:'ข้าวหอมมะลิ 5 กก.',brand:'ทุ่งทอง',price:199,unit:'40 บ./กก.',promo:'ลด 30 บ.',ben:'ข้าวใหม่',kw:'ข้าว ข้าวหอมมะลิ rice',w:{k:2,z:18,s:'L'},lv:1,art:'bag',col:'#d9a521'},
+ {id:'r2',cat:'ข้าว',name:'ข้าวกล้อง 2 กก.',brand:'นาดี',price:119,unit:'60 บ./กก.',promo:'',ben:'ไฟเบอร์สูง',kw:'ข้าว ข้าวกล้อง rice',w:{k:2,z:22,s:'L'},lv:1,art:'bag',col:'#8a5a2b'},
+ {id:'c1',cat:'ขนม',name:'มันฝรั่งทอด 75 ก.',brand:'กรุบกรอบ',price:33,unit:'44 บ./100ก.',promo:'3 ซอง 89',ben:'รสออริจินัล',kw:'ขนม มันฝรั่ง chips',w:{k:3,z:15,s:'R'},lv:2,art:'bag',col:'#f2c230'},
+ {id:'c2',cat:'ขนม',name:'ถั่วอบ 120 ก.',brand:'นัทตี้',price:45,unit:'38 บ./100ก.',promo:'',ben:'โปรตีนสูง',kw:'ขนม ถั่ว nuts',w:{k:3,z:18,s:'R'},lv:3,art:'bag',col:'#b5651d'},
+ {id:'v1',cat:'ผลไม้',name:'กล้วยหอม (หวี)',brand:'สวนไทย',price:45,unit:'45 บ./หวี',promo:'',ben:'ส่งตรงจากสวน',kw:'กล้วย ผลไม้ banana',w:{a:'produce',z:14},lv:1,art:'bunch',col:'#f5d142'},
+ {id:'f1',cat:'เครื่องปรุง',name:'น้ำปลาแท้ 700 มล.',brand:'ทะเลทอง',price:38,unit:'5.4 บ./100มล.',promo:'',ben:'หมักธรรมชาติ',kw:'น้ำปลา เครื่องปรุง',w:{k:1,z:20,s:'L'},lv:2,art:'bottle',col:'#8b3a1a'},
+ {id:'i1',cat:'ไอศกรีม',name:'ไอศกรีมวานิลลา 450 มล.',brand:'ไอซ์ดี',price:89,unit:'20 บ./100มล.',promo:'ชิ้นที่ 2 ลด 50%',ben:'นมแท้',kw:'ไอศกรีม ไอติม icecream',w:{a:'frozen',z:18},lv:2,art:'tub',col:'#f1a7c1'},
+ {id:'k1',cat:'กาแฟ',name:'กาแฟ 3in1 (27 ซอง)',brand:'เช้าดี',price:99,unit:'3.7 บ./ซอง',promo:'',ben:'หอมเข้ม',kw:'กาแฟ coffee',w:{k:4,z:16,s:'L'},lv:2,art:'box',col:'#6b3e26'}
+];
+const CATS = [...new Set(P.map(p=>p.cat))];
+const POPULAR = ['นม','แชมพู','น้ำยาล้างจาน','ข้าว','ขนม','ไข่','ผลไม้','เบเกอรี่'];
+const PROBS = ['หาของไม่เจอ','ของหมดชั้น','ป้ายราคาไม่ชัด','คิวจ่ายเงินยาว','โปรโมชันไม่ชัด','ไม่มีปัญหา'];
+const WHY = ['ราคาแพงไป','ของหมด','หาไม่เจอ','เจอยี่ห้ออื่นดีกว่า','แค่ดูไว้ก่อน'];
+const FACES = [['1','แย่'],['2','ไม่ค่อยดี'],['3','เฉยๆ'],['4','ดี'],['5','ดีมาก']];
+const area = id => AREAS.find(a=>a.id===id);
+
+function spot(w){
+  if(w.k) return {x: AX(w.k) + (w.s==='R'?1.7:-1.7), z: w.z};
+  const a = area(w.a);
+  if(w.a==='produce') return {x: 7.2, z: w.z};
+  if(w.a==='frozen') return {x: 56, z: w.z};
+  if(w.a==='service') return {x: 53, z: 33};
+  if(a && w.x!=null) return {x: w.x, z: a.z2};
+  return {x:(a.x1+a.x2)/2, z: a.z2};
+}
+function nearestAisle(x){ let best=1; for(let k=1;k<=7;k++) if(Math.abs(AX(k)-x) < Math.abs(AX(best)-x)) best=k; return best; }
+function route(w){
+  const S = [START.x, START.z], pts = [S, [START.x, FRONT]];
+  const steps = [];
+  const d = (a,b) => Math.round(Math.hypot(a[0]-b[0], a[1]-b[1]));
+  steps.push(['เดินเข้าร้าน ตรงไป', d(S,[START.x,FRONT])]);
+  let last;
+  if(w.k){
+    const x = AX(w.k); pts.push([x,FRONT]); pts.push([x,w.z]);
+    steps.push(['เลี้ยวขวา เดินตามทางหลักหน้าแคชเชียร์', d([START.x,FRONT],[x,FRONT])]);
+    steps.push([`เลี้ยวซ้าย เข้าทางเดิน ${w.k} (${AISLES[w.k]})`, d([x,FRONT],[x,w.z])]);
+    last = `สินค้าอยู่ด้าน${w.s==='R'?'ขวา':'ซ้าย'}มือ`;
+  } else if(w.a==='produce'){
+    pts.push([10.3,FRONT]); pts.push([10.3,w.z]);
+    steps.push(['เลี้ยวขวาเล็กน้อย แล้วเลี้ยวซ้ายเข้าโซนผักและผลไม้', d([START.x,FRONT],[10.3,w.z])]);
+    last = 'สินค้าอยู่บนโต๊ะด้านซ้ายมือ';
+  } else if(w.a==='frozen'){
+    pts.push([53.3,FRONT]); pts.push([53.3,w.z]);
+    steps.push(['เลี้ยวขวา เดินตามทางหลักจนสุดฝั่งขวา', d([START.x,FRONT],[53.3,FRONT])]);
+    steps.push(['เลี้ยวซ้าย เข้าโซนอาหารแช่แข็ง', d([53.3,FRONT],[53.3,w.z])]);
+    last = 'ตู้แช่อยู่ด้านขวามือ';
+  } else if(w.a==='service'){
+    pts.push([53,FRONT]); pts.push([53,32.5]);
+    steps.push(['เลี้ยวขวา เดินตามทางหลักผ่านแคชเชียร์', d([START.x,FRONT],[53,FRONT])]);
+    last = 'เคาน์เตอร์บริการลูกค้าอยู่ตรงหน้า';
+  } else {
+    const sp = spot(w), k = nearestAisle(sp.x), x = AX(k);
+    pts.push([x,FRONT]); pts.push([x,BACK]); pts.push([sp.x,BACK]); pts.push([sp.x,sp.z+0.6]);
+    steps.push(['เลี้ยวขวา เดินตามทางหลักหน้าแคชเชียร์', d([START.x,FRONT],[x,FRONT])]);
+    steps.push([`เลี้ยวซ้าย เข้าทางเดิน ${k} เดินจนสุดทาง`, d([x,FRONT],[x,BACK])]);
+    if(Math.abs(sp.x-x) > 1) steps.push([`${sp.x>x?'เลี้ยวขวา':'เลี้ยวซ้าย'} ตามทางเดินด้านหลังร้าน`, d([x,BACK],[sp.x,BACK])]);
+    last = `${area(w.a).n} อยู่ตรงหน้า`;
+  }
+  const dist = pts.slice(1).reduce((a,p,i)=>a+Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1]),0);
+  return {pts, steps, last, dist: Math.round(dist), secs: Math.round(dist/1.1)};
+}
+
+/* ===================== DATA LAYER =====================
+   Every visitor's events go to a Google Sheet through an Apps Script web app.
+   Paste the web app URL below (ends with /exec). Empty = this phone only. */
+const SHEET_URL = "";
+let live = [];
+const KEY = 'ss-events';
+try{ live = JSON.parse(localStorage.getItem(KEY)||'[]') }catch(e){ live = [] }
+const newSid = () => 'S'+Math.random().toString(36).slice(2,8).toUpperCase();
+const sid = (()=>{ try{ let s=sessionStorage.getItem('ss-sid'); if(!s){s=newSid(); sessionStorage.setItem('ss-sid',s)} return s }catch(e){ return newSid() } })();
+let consentOK = false, view = 'app';
+function log(ev){
+  if(!consentOK) return;
+  ev = {...ev, sid, t: Date.now()};
+  if(SHEET_URL){
+    fetch(SHEET_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(ev)}).catch(()=>{});
+  } else { live.push(ev); try{ localStorage.setItem(KEY, JSON.stringify(live.slice(-500))) }catch(e){} }
+  if(view==='dash') renderDash();
+}
+let pullT = null, pulling = false;
+async function pull(){
+  if(!SHEET_URL || pulling) return; pulling = true;
+  try{ const r = await fetch(SHEET_URL + '?t=' + Date.now()); const d = await r.json(); if(Array.isArray(d)){ live = d; $('syncinfo').textContent = 'ข้อมูลสดจาก Google Sheet · อัปเดต ' + new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); if(view==='dash') renderDash(); } }
+  catch(e){ $('syncinfo').textContent = 'เชื่อมต่อ Google Sheet ไม่ได้ ลองใหม่อัตโนมัติ'; }
+  pulling = false;
+}
+function startPull(){ if(!SHEET_URL || pullT) return; pull(); pullT = setInterval(pull, 5000); }
+
+/* ===================== 3D MAP ===================== */
+const M = {};
+function label(text, o={}){
+  const fs = o.fs || 44, pad = o.pad ?? 18;
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  const font = `700 ${fs}px "IBM Plex Sans Thai", sans-serif`;
+  x.font = font; const tw = Math.ceil(x.measureText(text).width);
+  c.width = tw + pad*2; c.height = Math.round(fs*1.5) + (o.bg?pad*.6:0);
+  x.font = font; x.textAlign='center'; x.textBaseline='middle';
+  if(o.bg){ x.fillStyle=o.bg; const r=c.height/2.2; x.beginPath(); if(x.roundRect) x.roundRect(0,0,c.width,c.height,r); else x.rect(0,0,c.width,c.height); x.fill(); }
+  if(o.stroke){ x.lineWidth=8; x.strokeStyle=o.stroke; x.lineJoin='round'; x.strokeText(text,c.width/2,c.height/2+2); }
+  x.fillStyle = o.color || '#12355b'; x.fillText(text, c.width/2, c.height/2+2);
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; tex.encoding = THREE.sRGBEncoding;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest: o.depth ?? true, transparent:true}));
+  const h = o.h || 1.2; sp.scale.set(h*c.width/c.height, h, 1);
+  if(o.depth===false) sp.renderOrder = 10;
+  return sp;
+}
+function initMap(){
+  if(!window.THREE || !THREE.OrbitControls){ $('nogl').style.display='grid'; return; }
+  const host = $('gl');
+  let R;
+  try{ R = new THREE.WebGLRenderer({antialias:true, alpha:true}); R.setClearColor(0x000000,0); }catch(e){ $('nogl').style.display='grid'; return; }
+  R.setPixelRatio(Math.min(devicePixelRatio,2));
+  R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  R.outputEncoding = THREE.sRGBEncoding;
+  host.appendChild(R.domElement);
+  const S = new THREE.Scene();
+  const C = new THREE.PerspectiveCamera(40, 1, 0.5, 400);
+  const ctl = new THREE.OrbitControls(C, R.domElement);
+  ctl.enableDamping = true; ctl.dampingFactor = .12; ctl.screenSpacePanning = false;
+  ctl.maxPolarAngle = 1.2; ctl.minDistance = 8; ctl.maxDistance = 140;
+  ctl.touches = {ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE};
+  ctl.mouseButtons = {LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE};
+
+  S.add(new THREE.HemisphereLight(0xffffff, 0xb8c4d2, .85));
+  const sun = new THREE.DirectionalLight(0xffffff, .7); sun.position.set(20,50,45); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024,1024); Object.assign(sun.shadow.camera,{left:-40,right:40,top:35,bottom:-35}); sun.target.position.set(30,0,20);
+  S.add(sun, sun.target);
+
+  const mat = (c,o={}) => new THREE.MeshStandardMaterial({color:c, roughness:.85, metalness:0, ...o});
+  const box = (w,h,d,m,x,y,z) => { const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), m); b.position.set(x,y,z); b.castShadow=b.receiveShadow=true; S.add(b); return b; };
+
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(W+6,D+6), new THREE.MeshBasicMaterial({color:'#0f2340',transparent:true,opacity:.08})); sh.rotation.x=-Math.PI/2; sh.position.set(W/2+.6,-0.05,D/2+.8); S.add(sh);
+  const tc = document.createElement('canvas'); tc.width=tc.height=64; const tx=tc.getContext('2d');
+  tx.fillStyle='#fbfaf7'; tx.fillRect(0,0,64,64); tx.strokeStyle='#ebe8e1'; tx.lineWidth=2; tx.strokeRect(0,0,64,64);
+  const ft = new THREE.CanvasTexture(tc); ft.wrapS=ft.wrapT=THREE.RepeatWrapping; ft.repeat.set(W/2,D/2);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W,D), mat('#ffffff',{map:ft})); floor.rotation.x=-Math.PI/2; floor.position.set(W/2,0,D/2); floor.receiveShadow=true; S.add(floor);
+  const wm = mat('#e9edf2'); const wh=1.4;
+  box(W,wh,.4,wm,W/2,wh/2,0); box(.4,wh,D,wm,0,wh/2,D/2); box(.4,wh,D,wm,W,wh/2,D/2);
+  box(3,wh,.4,wm,1.5,wh/2,D); box(W-11,wh,.4,wm,11+(W-11)/2,wh/2,D);
+  const mat2 = new THREE.Mesh(new THREE.PlaneGeometry(8,1.6), mat('#1e9e6a')); mat2.rotation.x=-Math.PI/2; mat2.position.set(7,.02,D+.9); S.add(mat2);
+  const entL = label('ทางเข้า', {bg:'#1e9e6a', color:'#fff', h:2, fs:40}); entL.position.set(7,2.3,D+1.2); S.add(entL);
+
+  const pick = [];
+  const gm = mat('#f4f6f9'), HEADC = ['#e85d4a','#f2a93b','#f2c230','#6b8fd6','#2bb3c0','#c45fd0','#f08aa3','#58b368'], shelfCols = ['#e85d4a','#f2b53c','#3d8bd9','#58b368','#9b6bd6','#f08aa3','#2bb3c0','#ffffff','#f7d56b','#7b8fa6'];
+  const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(.32,.34,.32), mat('#ffffff',{roughness:.7}), 8*2*3*40);
+  let n=0; const o3 = new THREE.Object3D(), col = new THREE.Color();
+  let seed = 7; const rnd = () => (seed = (seed*9301+49297)%233280)/233280;
+  for(let i=0;i<8;i++){
+    const g = box(1.3,1.9,GZ2-GZ1,gm,GX(i),.95,(GZ1+GZ2)/2);
+    g.userData = {zone:'aisle', ks:[i, i+1].filter(v=>v>=1&&v<=7)}; pick.push(g);
+    box(1.36,.14,GZ2-GZ1,mat(HEADC[i]),GX(i),1.97,(GZ1+GZ2)/2);
+    box(1.5,1.2,.8,mat('#ff6b2c'),GX(i),.6,GZ2+.4); box(1.52,.3,.82,mat('#ffffff'),GX(i),1.35,GZ2+.4);
+    for(const side of [-1,1]) for(let lv=0; lv<3; lv++) for(let z=GZ1+.4; z<GZ2-.2; z+=.4){
+      if(rnd()<.12) continue;
+      o3.position.set(GX(i)+side*.5, .4+lv*.55, z); o3.scale.set(1, .7+rnd()*.6, 1); o3.updateMatrix();
+      if(n<inst.count){ inst.setMatrixAt(n, o3.matrix); col.set(shelfCols[(i*7+lv*3+Math.floor(z*1.7))%shelfCols.length]); inst.setColorAt(n,col); n++; }
+    }
+  }
+  inst.count = n; inst.castShadow = true; S.add(inst);
+  for(let k=1;k<=7;k++){
+    const s1 = label(String(k), {bg:'#12355b', color:'#fff', h:2, fs:56, pad:22}); s1.position.set(AX(k),5.2,GZ2+.3); S.add(s1);
+    const s2 = label(SHORT[k], {color:'#12355b', stroke:'#ffffff', h:1.05, fs:40}); s2.position.set(AX(k),3.5,GZ2+.3); S.add(s2);
+  }
+  for(const a of AREAS){
+    const w=a.x2-a.x1, d=a.z2-a.z1, cx=(a.x1+a.x2)/2, cz=(a.z1+a.z2)/2;
+    let m;
+    if(a.k==='table'){ let j=0; for(let z=a.z1; z<a.z2-1; z+=3.4) for(const x of [a.x1+1.4, a.x1+4.6]){ const t=box(2.4,.9,2.6,mat('#a77a4f'),x,.45,z+1.3); t.userData={zone:a.id}; pick.push(t); const fr=box(2.2,.25,2.4,mat(['#7cc36b','#f5d142','#e85d4a','#f39c33','#58b368'][j++%5]),x,1.0,z+1.3); fr.userData={zone:a.id}; pick.push(fr);} continue; }
+    if(a.k==='chiller'){ m = box(w,2.1,d,mat(a.c,{roughness:.3,metalness:.1}),cx,1.05,cz); }
+    else if(a.k==='counter'){ m = box(w,1.1,d,mat(a.c),cx,.55,cz); box(w,1.6,.3,mat('#ffffff'),cx,1.6,a.z1+.2); }
+    else m = box(w,1.1,d,mat(a.c),cx,.55,cz);
+    m.userData = {zone:a.id}; pick.push(m);
+  }
+  const areaLabelPos = {produce:[5,3.4,18], dairy:[21,3.6,2], meat:[37.5,3.6,2], bakery:[51.5,3.6,2], frozen:[57.4,3.6,18.5], service:[53,2.6,35.5]};
+  for(const a of AREAS){ const p=areaLabelPos[a.id]; const l=label(a.n,{bg:'rgba(255,255,255,.92)',color:'#12355b',h:1.7,fs:40}); l.position.set(...p); S.add(l); }
+  CHECKOUT_X.forEach((x,i)=>{ box(1,.95,3.2,mat('#5c6f86'),x,.48,35); box(.8,.05,1.2,mat('#1e2a38'),x,.98,34.2); const lane=label(String(i+1),{bg:'#1e9e6a',color:'#fff',h:1.1,fs:36,pad:16}); lane.position.set(x,2.2,35); S.add(lane); });
+  const chk = label('แคชเชียร์', {bg:'rgba(255,255,255,.92)', h:1.6, fs:40}); chk.position.set(31,3.6,35); S.add(chk);
+  for(let i=0;i<4;i++) box(.7,.9,1.1,mat('#9aa7b6',{metalness:.4,roughness:.4}),2.2,.45,31.5+i*.6);
+
+  const me = new THREE.Group(); me.position.set(START.x,.05,START.z); S.add(me);
+  const dot = new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.12,32), mat('#1a73e8',{emissive:'#0d47a1',emissiveIntensity:.3}));
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.08,32), mat('#ffffff'));
+  const halo = new THREE.Mesh(new THREE.RingGeometry(.8,1.5,40), new THREE.MeshBasicMaterial({color:'#1a73e8',transparent:true,opacity:.35,side:THREE.DoubleSide}));
+  halo.rotation.x=-Math.PI/2; halo.position.y=.03; me.add(rim, dot, halo); dot.position.y=.05;
+  const meL = label('คุณอยู่ที่นี่', {bg:'#1a73e8', color:'#fff', h:1.4, fs:36, depth:false}); meL.position.set(0,2.6,0); me.add(meL);
+
+  const pin = new THREE.Group(); pin.visible=false; S.add(pin);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.7,24,16), mat('#ea4335',{emissive:'#a52714',emissiveIntensity:.25}));
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(.62,1.3,24), mat('#ea4335')); tip.rotation.x=Math.PI; tip.position.y=-.75;
+  const inner = new THREE.Mesh(new THREE.SphereGeometry(.28,16,12), mat('#ffffff')); inner.position.set(0,.05,.5);
+  const pinRing = new THREE.Mesh(new THREE.RingGeometry(.4,1.1,40), new THREE.MeshBasicMaterial({color:'#ea4335',transparent:true,opacity:.4,side:THREE.DoubleSide}));
+  pinRing.rotation.x=-Math.PI/2; pinRing.position.y=.04;
+  const pinBody = new THREE.Group(); pinBody.add(head, tip, inner); pinBody.scale.setScalar(1.5); pin.add(pinBody, pinRing);
+  let pinLabel = null, routeObj = null, glow = null, movers = [], curve = null;
+
+  M.setRoute = (r, sp, name) => {
+    if(routeObj){ S.remove(routeObj); routeObj=null; } movers.forEach(m=>S.remove(m)); movers=[];
+    if(glow){ S.remove(glow); glow=null; } if(pinLabel){ pin.remove(pinLabel); pinLabel=null; }
+    if(!r){ pin.visible=false; curve=null; return; }
+    const path = new THREE.CurvePath();
+    for(let i=1;i<r.pts.length;i++){ const a=r.pts[i-1], b=r.pts[i]; path.add(new THREE.LineCurve3(new THREE.Vector3(a[0],.12,a[1]), new THREE.Vector3(b[0],.12,b[1]))); }
+    curve = path;
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(path, 240, .42, 10, false), new THREE.MeshStandardMaterial({color:'#4285f4', emissive:'#1a73e8', emissiveIntensity:.4}));
+    const edge = new THREE.Mesh(new THREE.TubeGeometry(path, 240, .6, 10, false), new THREE.MeshBasicMaterial({color:'#0d47a1'}));
+    edge.position.y=-.06; routeObj = new THREE.Group(); routeObj.add(edge, tube); S.add(routeObj);
+    for(let i=0;i<7;i++){ const m=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8), new THREE.MeshBasicMaterial({color:'#ffffff'})); m.userData.o=i/7; movers.push(m); S.add(m); }
+    pin.visible = true; pin.position.set(sp.x, 0, sp.z);
+    glow = new THREE.Mesh(new THREE.BoxGeometry(1.4,.55,1.4), new THREE.MeshBasicMaterial({color:'#ff6b2c',transparent:true,opacity:.45}));
+    glow.position.set(sp.x, .15+(name.lv||1)*.55, sp.z); S.add(glow);
+    pinLabel = label(name.t, {bg:'#ffffff', color:'#ea4335', h:1.6, fs:38, depth:false}); pinLabel.position.set(0,5.6,0); pin.add(pinLabel);
+    const xs=r.pts.map(p=>p[0]), zs=r.pts.map(p=>p[1]);
+    fly({x1:Math.min(...xs),x2:Math.max(...xs),z1:Math.min(...zs),z2:Math.max(...zs)});
+  };
+
+  let mode3d = true, anim = null, lastBox = null, lastWf = 1;
+  const sheetFrac = () => { const h = host.clientHeight || 1; return Math.min(.65, (($('sheet').offsetHeight||0)+76)/h); };
+  function fit(b, instant, wf=1){
+    lastBox = b;
+    const cx=(b.x1+b.x2)/2, cz=(b.z1+b.z2)/2, sx=(b.x2-b.x1)+(wf<1?3:12), sz=(b.z2-b.z1)+4;
+    const vf = C.fov*Math.PI/180, hf = 2*Math.atan(Math.tan(vf/2)*C.aspect);
+    const usable = Math.max(.35, 1 - sheetFrac() - .16); // part of screen not under sheet/search bar
+    const dist = Math.max(sz/(2*Math.tan(vf/2)*usable) * (mode3d?.8:1), sx/(2*Math.tan(hf/2))*wf) ;
+    const tgt = new THREE.Vector3(cx, 0, cz);
+    // shift the look-at point down-screen so the content sits above the sheet
+    const shift = (sheetFrac() - .12) * 2*Math.tan(vf/2)*dist * .5;
+    tgt.z += mode3d ? shift*1.1 : shift;
+    const off = mode3d ? new THREE.Vector3(0, dist*.86, dist*.5) : new THREE.Vector3(0, dist, .001);
+    const pos = tgt.clone().add(off);
+    if(instant){ ctl.target.copy(tgt); C.position.copy(pos); ctl.update(); return; }
+    lastWf = wf; anim = {t0:performance.now(), d:M.dur||1000, a:{p:C.position.clone(), t:ctl.target.clone()}, b:{p:pos, t:tgt}};
+  }
+  function fly(b, wf){ fit(b, false, wf); }
+  const WHOLE = {x1:0,x2:W,z1:-1,z2:D+2};
+  M.whole = () => fly(WHOLE, .72);
+  M.toggle = () => { mode3d=!mode3d; ctl.maxPolarAngle = mode3d?1.2:0.001; ctl.minPolarAngle = 0; fit(lastBox||WHOLE, false, lastBox?lastWf:.72); return mode3d; };
+  M.focusZone = id => { const a=area(id); if(a) fly({x1:a.x1-3,x2:a.x2+3,z1:a.z1-3,z2:a.z2+3}); };
+
+  const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(); let down=null;
+  R.domElement.addEventListener('pointerdown', e=>{ down=[e.clientX,e.clientY]; });
+  R.domElement.addEventListener('pointerup', e=>{
+    if(!down || Math.hypot(e.clientX-down[0], e.clientY-down[1])>6) return;
+    const r = R.domElement.getBoundingClientRect(); v2.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1);
+    ray.setFromCamera(v2, C); const hit = ray.intersectObjects(pick)[0];
+    if(hit && M.onPick) M.onPick(hit.object.userData);
+  });
+
+  function resize(){ const w=host.clientWidth, h=host.clientHeight; if(!w||!h) return; R.setSize(w,h,false); C.aspect=w/h; C.updateProjectionMatrix(); }
+  const ro = new ResizeObserver(resize); ro.observe(host); resize();
+  fit(WHOLE, true, .72);
+  M.intro = () => { C.position.set(30,150,120); ctl.target.set(30,0,20); ctl.update(); M.dur = 2200; fit(WHOLE, false, .72); M.dur = 0; };
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function loop(t){
+    requestAnimationFrame(loop);
+    if(!$('s-map').classList.contains('on') || view!=='app') return;
+    if(anim){ let k=Math.min(1,(t-anim.t0)/anim.d); const e = reduce?1:1-Math.pow(1-k,3);
+      C.position.lerpVectors(anim.a.p, anim.b.p, e); ctl.target.lerpVectors(anim.a.t, anim.b.t, e); if(k>=1) anim=null; }
+    ctl.update();
+    const s = t/1000, ph = reduce?0:(s%1.6)/1.6;
+    halo.scale.setScalar(1 + ph*.8); halo.material.opacity = .4*(1-ph);
+    if(pin.visible){ pinBody.position.y = 2.9 + (reduce?0:Math.sin(s*3)*.25); const q = reduce?0:(s%1.4)/1.4; pinRing.scale.setScalar(1+q*.9); pinRing.material.opacity = .45*(1-q); }
+    if(curve && movers.length){ movers.forEach(m=>{ const u=((reduce?0:s*.16)+m.userData.o)%1; const p=curve.getPointAt(u); m.position.set(p.x,.32,p.z); }); }
+    if(glow) glow.material.opacity = .3 + .2*Math.sin(s*4);
+    R.render(S,C);
+  }
+  requestAnimationFrame(loop);
+  M.ready = true;
+}
+
+/* ===================== APP UI ===================== */
+const sess = { searched: [], missing: [], buy: {}, why: {}, probs: new Set(), sat: 0, wants: new Set() };
+const toast = t => { $('toast').textContent=t; $('toast').classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>$('toast').classList.remove('on'),2400); };
+const sheet = $('sheet');
+function setSheet(html){ sheet.innerHTML = '<div class="handle"></div>' + html; sheet.scrollTop = 0; $('fabs').style.bottom = (sheet.offsetHeight + 88) + 'px'; }
+function homeSheet(){ setSheet(`<b>ค้นหาสินค้า หรือแตะชั้นวางบนแผนที่</b><div class="small">ลากเพื่อเลื่อนแผนที่ · ใช้สองนิ้วเพื่อซูมและหมุน</div>`); }
+$('consent').addEventListener('change', e => { $('start').disabled = !e.target.checked; });
+$('start').onclick = () => { consentOK = true; log({type:'scan'}); $('welcome').style.display='none'; homeSheet(); M.intro && M.intro(); setTimeout(()=>toast('แตะช่องค้นหาด้านบนเพื่อเริ่ม'),1600); };
+
+function show(s){
+  document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on', x.id==='s-'+s));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.s===s));
+  if(s==='feedback') renderFB();
+  if(s==='compare') renderCmp();
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.s));
+
+$('popular').innerHTML = POPULAR.map(p=>`<button class="chip" data-q="${esc(p)}">${esc(p)}</button>`).join('');
+$('popular').onclick = e => { const b=e.target.closest('button'); if(b){ $('q').value=b.dataset.q; doSearch(); } };
+$('go').onclick = doSearch;
+$('q').addEventListener('keydown', e => { if(e.key==='Enter'){ e.target.blur(); doSearch(); } });
+$('q').addEventListener('input', () => { $('clear').style.display = $('q').value ? 'grid' : 'none'; });
+$('clear').onclick = () => { $('q').value=''; $('clear').style.display='none'; M.setRoute && M.setRoute(null); homeSheet(); M.whole && M.whole(); };
+const match = (txt, ql) => txt.toLowerCase().split(/\s+/).some(t => t.startsWith(ql));
+const where = p => p.w.k ? `ทางเดิน ${p.w.k}` : area(p.w.a).n;
+const bindSheet = () => {
+  sheet.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>navTo(P.find(x=>x.id===b.dataset.id)));
+  sheet.querySelectorAll('[data-zone]').forEach(b=>b.onclick=()=>navZone(b.dataset.zone));
+};
+function doSearch(){
+  const q = $('q').value.trim(); if(!q) return;
+  $('clear').style.display='grid';
+  const ql = q.toLowerCase();
+  const hits = P.filter(p => match(p.kw+' '+p.cat+' '+p.brand, ql) || p.name.toLowerCase().startsWith(ql));
+  const zones = AREAS.filter(a => match(a.kw+' '+a.n, ql) && !hits.some(h=>h.w.a===a.id));
+  log({type:'search', q, found: hits.length+zones.length>0, cat: hits[0]?.cat || null, zone: zones[0]?.id || null});
+  if(!hits.length && !zones.length){
+    if(!sess.missing.includes(q)) sess.missing.push(q);
+    M.setRoute && M.setRoute(null);
+    setSheet(`<h3>ไม่พบ "${esc(q)}" ในสาขานี้</h3><p class="small" style="margin:0 0 10px">เราบันทึกไว้แล้วว่ามีลูกค้าอยากได้สินค้านี้ เพื่อแจ้งร้านและแบรนด์</p><div class="row2"><button id="askstaff">เรียกพนักงานช่วยหา</button><button id="tofb">บอกว่าอยากให้มีอะไร</button></div>`);
+    $('askstaff').onclick = e => { e.target.textContent='แจ้งพนักงานแล้ว'; e.target.disabled=true; };
+    $('tofb').onclick = () => show('feedback');
+    M.whole && M.whole();
+    return;
+  }
+  const cat = hits[0]?.cat;
+  if(cat && !sess.searched.includes(cat)) sess.searched.push(cat);
+  setSheet(`<div class="small">พบ ${hits.length+zones.length} รายการ</div>
+    ${zones.map(a=>`<div class="res"><div class="t"><b>${esc(a.n)}</b><div class="small">โซนในร้าน</div></div><button class="go navbtn" data-zone="${a.id}">นำทาง</button></div>`).join('')}
+    ${hits.map(p=>`<div class="res"><div style="width:40px;height:54px;flex:none">${art(p)}</div><div class="t"><b>${esc(p.brand)}</b> ${esc(p.name)}<div class="small">${p.price} บาท · ${esc(where(p))}${p.promo?` · <span class="tag">${esc(p.promo)}</span>`:''}</div></div><button class="go navbtn" data-id="${p.id}">นำทาง</button></div>`).join('')}
+    ${cat && P.filter(p=>p.cat===cat).length>1 ? `<button style="width:100%;margin-top:8px" id="tocmp">เปรียบเทียบ${esc(cat)}ทุกยี่ห้อ</button>`:''}`);
+  bindSheet();
+  if($('tocmp')) $('tocmp').onclick = () => { curCat = cat; show('compare'); };
+  if(hits[0]) M.setRoute && M.setRoute(route(hits[0].w), spot(hits[0].w), {t:hits[0].brand, lv:hits[0].lv});
+  else if(zones[0]) M.setRoute && M.setRoute(route({a:zones[0].id}), spot({a:zones[0].id}), {t:zones[0].n, lv:1});
+}
+const etaHTML = r => `<div class="eta"><b>${Math.max(1,Math.round(r.secs/30)/2)} นาที</b><span class="small">${r.dist} เมตร · เดิน</span></div>`;
+const stepsHTML = (r, sub) => `<div class="dest"><span class="n"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12l5 5L20 7"/></svg></span><div><b>${esc(r.last)}</b>${sub?` · <span class="small">${esc(sub)}</span>`:''}</div></div>
+  <details class="route"><summary>ดูเส้นทางทีละขั้น (${r.steps.length} ขั้น) ▾</summary><ol class="steps">${r.steps.map((s,i)=>`<li><span class="n">${i+1}</span><div>${esc(s[0])}<div class="small">${s[1]} ม.</div></div></li>`).join('')}</ol></details>`;
+function navTo(p){
+  if(!$('s-map').classList.contains('on')) show('map');
+  const r = route(p.w);
+  log({type:'navigate', pid:p.id, cat:p.cat});
+  if(!sess.searched.includes(p.cat)) sess.searched.push(p.cat);
+  setSheet(`${etaHTML(r)}<div><b>${esc(p.brand)}</b> ${esc(p.name)} · ${p.price} บาท</div>${stepsHTML(r, 'ชั้นที่ '+p.lv+' นับจากพื้น')}
+    <div class="row2"><button id="back">กลับไปผลค้นหา</button><button class="navbtn" id="cmpthis">เทียบยี่ห้ออื่น</button></div>`);
+  M.setRoute && M.setRoute(r, spot(p.w), {t:p.brand, lv:p.lv});
+  $('back').onclick = () => { if($('q').value.trim()) doSearch(); else homeSheet(); };
+  $('cmpthis').onclick = () => { curCat = p.cat; show('compare'); };
+}
+function navZone(id){
+  const a = area(id), w = {a:id}, r = route(w);
+  log({type:'navigate', zone:id});
+  setSheet(`${etaHTML(r)}<div><b>${esc(a.n)}</b></div>${stepsHTML(r)}`);
+  M.setRoute && M.setRoute(r, spot(w), {t:a.n, lv:1});
+}
+M.onPick = d => {
+  let html = '';
+  if(d.zone==='aisle'){
+    html = d.ks.map(k=>{ const ps=P.filter(p=>p.w.k===k); return `<div class="res"><div class="t"><b>ทางเดิน ${k}</b> · ${esc(AISLES[k])}<div class="small">${ps.length? ps.map(p=>esc(p.brand+' '+p.name)).join(', ') : 'สินค้าทั่วไป'}</div></div>${ps[0]?`<button class="go navbtn" data-id="${ps[0].id}">นำทาง</button>`:''}</div>`; }).join('');
+  } else {
+    const a = area(d.zone), ps = P.filter(p=>p.w.a===d.zone);
+    html = `<div class="res"><div class="t"><b>${esc(a.n)}</b><div class="small">${ps.length? ps.map(p=>esc(p.brand+' '+p.name)).join(', ') : 'โซนในร้าน'}</div></div><button class="go navbtn" data-zone="${a.id}">นำทาง</button></div>`;
+  }
+  setSheet(html); bindSheet();
+};
+$('recenter').onclick = () => M.whole && M.whole();
+$('dim').onclick = () => { if(M.toggle){ const is3d = M.toggle(); $('dim').textContent = is3d ? '2D' : '3D'; } };
+
+function art(p){
+  const c = p.col, t = esc(p.brand.slice(0,7));
+  const T = (y=70) => `<text x="40" y="${y}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="IBM Plex Sans Thai,sans-serif">${t}</text>`;
+  const shapes = {
+    carton:`<path d="M18 30 L30 16 H50 L62 30 V106 H18Z" fill="#fff" stroke="#cfd6df"/><path d="M30 16 L40 5 L50 16Z" fill="#eef2f6" stroke="#cfd6df"/><rect x="18" y="46" width="44" height="40" fill="${c}"/>${T()}`,
+    bottle:`<rect x="33" y="4" width="14" height="12" rx="3" fill="#333"/><path d="M26 22 Q26 16 33 16 H47 Q54 16 54 22 V104 Q54 110 48 110 H32 Q26 110 26 104Z" fill="${c}"/><rect x="28" y="52" width="24" height="30" rx="4" fill="rgba(255,255,255,.22)"/>${T()}`,
+    bag:`<path d="M16 16 H64 L60 108 H20Z" fill="${c}"/><path d="M16 16 Q40 8 64 16" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="3"/><circle cx="40" cy="44" r="12" fill="rgba(255,255,255,.3)"/>${T(76)}`,
+    tray:`<rect x="8" y="50" width="64" height="40" rx="6" fill="#d9c4a3"/>${[0,1,2,3,4].map(i=>`<ellipse cx="${16+i*12}" cy="54" rx="6" ry="8" fill="#f6e7d3"/>`).join('')}<rect x="8" y="72" width="64" height="18" fill="${c}"/>${T(85)}`,
+    bunch:`${[0,1,2,3].map(i=>`<path d="M${24+i*9} 24 Q${10+i*9} 70 ${30+i*9} 100" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round"/>`).join('')}<rect x="32" y="14" width="20" height="10" rx="3" fill="#6b8e23"/>`,
+    tub:`<path d="M14 40 H66 L60 100 H20Z" fill="${c}"/><rect x="10" y="30" width="60" height="12" rx="4" fill="#fff" stroke="#e5c2cf"/>${T()}`,
+    box:`<rect x="16" y="14" width="48" height="94" rx="4" fill="${c}"/><rect x="22" y="22" width="36" height="20" rx="3" fill="rgba(255,255,255,.25)"/>${T()}`
+  };
+  return `<svg viewBox="0 0 80 112" aria-hidden="true" style="width:100%;height:100%">${shapes[p.art]||shapes.box}</svg>`;
+}
+
+let curCat = CATS[0];
+function renderCmp(){
+  $('cats').innerHTML = CATS.map(c=>`<button class="chip ${c===curCat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  const list = P.filter(p=>p.cat===curCat);
+  const cheapest = Math.min(...list.map(p=>p.price)), multi = list.length>1;
+  $('cmp').innerHTML = `<div class="prod">${list.map(p=>`<div class="pc ${p.price===cheapest&&multi?'best':''}">
+    ${p.price===cheapest&&multi?'<span class="badge">ถูกสุด</span>':''}
+    <div class="art">${art(p)}</div>
+    <b>${esc(p.brand)}</b><span class="small">${esc(p.name)}</span>
+    <span class="price">${p.price}<small style="font-size:15px"> บาท</small></span><span class="small">${esc(p.unit)}</span>
+    ${p.promo?`<span class="promo">${esc(p.promo)}</span>`:''}
+    <span class="ben"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--ok)"><path d="M5 12l5 5L20 7"/></svg>${esc(p.ben)}</span>
+    <span class="small">${esc(where(p))}</span><button class="navbtn" data-id="${p.id}">นำทาง</button>
+  </div>`).join('')}</div>`;
+  $('cmp').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{ $('welcome').style.display='none'; show('map'); navTo(P.find(x=>x.id===b.dataset.id)); });
+  log({type:'compare', cat:curCat});
+}
+$('cats').onclick = e => { const b=e.target.closest('button'); if(b){ curCat=b.dataset.c; renderCmp(); } };
+
+const faceSVG = v => { const m = {1:'M8 17 Q12 13 16 17',2:'M8 16 Q12 14 16 16',3:'M8 15 H16',4:'M8 14 Q12 17 16 14',5:'M7 13 Q12 19 17 13'}[v]; return `<svg viewBox="0 0 24 24" class="i"><circle cx="12" cy="12" r="10"/><circle cx="9" cy="9.5" r=".8" fill="currentColor"/><circle cx="15" cy="9.5" r=".8" fill="currentColor"/><path d="${m}"/></svg>`; };
+$('probs').innerHTML = PROBS.map(p=>`<button class="chip" data-p="${esc(p)}">${esc(p)}</button>`).join('');
+$('probs').onclick = e => { const b=e.target.closest('button'); if(!b) return; const p=b.dataset.p;
+  if(p==='ไม่มีปัญหา'){ const had=sess.probs.has(p); sess.probs.clear(); if(!had) sess.probs.add(p); }
+  else { sess.probs.delete('ไม่มีปัญหา'); sess.probs.has(p)?sess.probs.delete(p):sess.probs.add(p); }
+  $('probs').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on', sess.probs.has(c.dataset.p))); checkSend(); };
+$('faces').innerHTML = FACES.map(([v,l])=>`<button data-v="${v}" aria-label="${l}">${faceSVG(v)}${l}</button>`).join('');
+$('faces').onclick = e => { const b=e.target.closest('button'); if(!b) return; sess.sat=+b.dataset.v; $('faces').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); checkSend(); };
+$('want').addEventListener('input', checkSend);
+function checkSend(){
+  const done = [sess.probs.size>0, sess.sat>0, sess.wants.size>0 || $('want').value.trim().length>0];
+  $('prog').querySelectorAll('i').forEach((x,i)=>x.classList.toggle('on', done[i]));
+  $('send').disabled = !(done[0] && done[1]);
+}
+function renderFB(){
+  const items = sess.searched;
+  $('buybox').style.display = items.length ? 'block' : 'none';
+  $('buylist').innerHTML = items.map(c=>`<div><div class="buy"><span>${esc(c)}</span><div class="seg" data-c="${esc(c)}"><button class="${sess.buy[c]===true?'on':''}" data-v="1">ซื้อแล้ว</button><button class="no ${sess.buy[c]===false?'on':''}" data-v="0">ไม่ซื้อ</button></div></div>
+    <div class="chips wrap why" data-c="${esc(c)}" style="display:${sess.buy[c]===false?'flex':'none'};margin:0 0 8px">${WHY.map(w=>`<button class="chip ${sess.why[c]===w?'on':''}" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>`).join('');
+  $('buylist').querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ sess.buy[b.parentElement.dataset.c]=b.dataset.v==='1'; renderFB(); });
+  $('buylist').querySelectorAll('.why button').forEach(b=>b.onclick=()=>{ sess.why[b.parentElement.dataset.c]=b.dataset.w; renderFB(); });
+  $('wantchips').innerHTML = sess.missing.map(m=>`<button class="chip ${sess.wants.has(m)?'on':''}" data-m="${esc(m)}">+ ${esc(m)}</button>`).join('');
+  $('wantchips').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const m=b.dataset.m; sess.wants.has(m)?sess.wants.delete(m):sess.wants.add(m); b.classList.toggle('on'); checkSend(); });
+  checkSend();
+}
+$('send').onclick = () => {
+  const typed = $('want').value.trim(); const wants = [...sess.wants]; if(typed) wants.push(typed);
+  log({type:'feedback', items: sess.searched.map(c=>({cat:c, bought: sess.buy[c]===true, why: sess.buy[c]===false ? (sess.why[c]||'ไม่ระบุ') : null})), probs:[...sess.probs], sat:sess.sat, wants});
+  const code = 'SS-' + sid.slice(1,5) + '-' + String(Math.floor(Math.random()*900)+100);
+  $('ccode').textContent = code;
+  let bars = '', x = 6; const sd = [...code].map(c=>c.charCodeAt(0));
+  for(let i=0;x<212;i++){ const w = 1 + (sd[i%sd.length]+i)%3; bars += `<rect x="${x}" y="2" width="${w}" height="46" fill="#111"/>`; x += w + 1 + (sd[(i+3)%sd.length]%2); }
+  $('barcode').innerHTML = bars;
+  const exp = new Date(); exp.setHours(23,59,0,0);
+  $('cexp').textContent = 'ใช้ได้ถึง ' + exp.toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}) + ' · 1 ครั้งต่อคน';
+  $('fb').style.display='none'; $('cpn').style.display='block'; $('s-feedback').scrollTo(0,0);
+  const cf = document.createElement('div'); cf.className='confetti'; cf.innerHTML = Array.from({length:60},(_,i)=>`<i style="left:${Math.random()*100}%;background:${['#ff6b2c','#1a73e8','#f2c230','#1e9e6a','#e85d4a'][i%5]};animation-delay:${Math.random()*.6}s;animation-duration:${1.8+Math.random()*1.4}s"></i>`).join(''); document.body.appendChild(cf); setTimeout(()=>cf.remove(),4000);
+};
+$('again').onclick = () => { location.hash='shop'; try{sessionStorage.removeItem('ss-sid')}catch(e){} location.reload(); };
+
+/* ===================== DASHBOARD ===================== */
+const BASE = { // made-up demo numbers
+  scans: 1240, feedback: 512,
+  intent: {'นม':[320,214],'แชมพู':[260,118],'น้ำยาล้างจาน':[190,142],'ข้าว':[170,131],'ขนม':[150,121],'ไข่':[120,97],'ไอศกรีม':[90,61],'กาแฟ':[80,66],'ผลไม้':[70,59],'เครื่องปรุง':[60,51]},
+  why: {'ราคาแพงไป':96,'ของหมด':71,'หาไม่เจอ':44,'เจอยี่ห้ออื่นดีกว่า':38,'แค่ดูไว้ก่อน':57},
+  miss: {'นมอัลมอนด์':48,'ซอสพริกเกาหลี':31,'แชมพูไม่มีซิลิโคน':27,'ขนมคีโต':22,'กาแฟดริปซอง':18},
+  prob: {'หาของไม่เจอ':141,'ของหมดชั้น':118,'คิวจ่ายเงินยาว':96,'ป้ายราคาไม่ชัด':63,'โปรโมชันไม่ชัด':52,'ไม่มีปัญหา':170},
+  sat: {1:12,2:31,3:118,4:221,5:130}
+};
+let mixSample = !SHEET_URL;
+$('mixAll').onclick = () => { mixSample = true; $('mixAll').classList.add('on'); $('mixLive').classList.remove('on'); renderDash(); };
+$('mixLive').onclick = () => { mixSample = false; $('mixLive').classList.add('on'); $('mixAll').classList.remove('on'); renderDash(); };
+$('toShop').onclick = () => { location.hash = 'shop'; };
+const add = (o,k,n=1) => { o[k]=(o[k]||0)+n; };
+function bars(id, rows, max, fmt){
+  $(id).innerHTML = rows.length ? rows.map(r=>`<div class="r"><span>${esc(r[0])}</span><div class="track">${r.length>2?`<span class="s1" style="width:${r[1]/max*100}%"></span><span class="s2" style="width:${r[2]/max*100}%"></span>`:`<span class="s2" style="width:${r[1]/max*100}%"></span>`}</div><b style="text-align:end">${esc(fmt?fmt(r):r[r.length-1])}</b></div>`).join('') : '<p class="small">ยังไม่มีข้อมูล</p>';
+}
+function heat(intent){
+  let s = `<rect x="0" y="0" width="${W}" height="${D}" rx="1" fill="currentColor" fill-opacity=".04" stroke="#9aa7b6" stroke-width=".3"/>`;
+  s += `<rect x="3" y="${D-.4}" width="8" height="1" fill="#1e9e6a"/><text x="7" y="${D+1.8}" font-size="1.4" text-anchor="middle" fill="currentColor">ทางเข้า</text>`;
+  for(let i=0;i<8;i++) s += `<rect x="${GX(i)-.65}" y="${GZ1}" width="1.3" height="${GZ2-GZ1}" fill="#9aa7b6" fill-opacity=".5"/>`;
+  for(let k=1;k<=7;k++) s += `<text x="${AX(k)}" y="${GZ2+1.9}" font-size="1.3" text-anchor="middle" fill="currentColor" font-weight="700">${k}</text>`;
+  for(const a of AREAS){ const cx=(a.x1+a.x2)/2, cy=(a.z1+a.z2)/2; s += `<rect x="${a.x1}" y="${a.z1}" width="${a.x2-a.x1}" height="${a.z2-a.z1}" fill="${a.c}" opacity=".6"/><text x="${cx}" y="${a.id==='produce'||a.id==='frozen'?cy:a.z1+1.9}" font-size="1.15" text-anchor="middle" fill="currentColor" ${a.id==='frozen'||a.id==='produce'?`transform="rotate(${a.id==='frozen'?90:-90} ${cx} ${cy})"`:''}>${esc(a.n)}</text>`; }
+  for(const x of CHECKOUT_X) s += `<rect x="${x-.5}" y="33.4" width="1" height="3.2" fill="#5c6f86"/>`;
+  s += `<text x="31" y="38.6" font-size="1.2" text-anchor="middle" fill="currentColor">แคชเชียร์</text>`;
+  const max = Math.max(1,...Object.values(intent).map(v=>v[0]));
+  for(const [cat,[se,bo]] of Object.entries(intent)){
+    const p = P.find(x=>x.cat===cat); if(!p || !se) continue;
+    const sp = spot(p.w), r = 1 + 2.4*Math.sqrt(se/max), conv = bo/se;
+    const fill = conv<.5 ? '#e8461b' : conv<.7 ? '#ff8a4c' : '#ffc29e';
+    s += `<circle cx="${sp.x}" cy="${sp.z}" r="${r}" fill="${fill}" fill-opacity=".85" stroke="#fff" stroke-width=".25"/><text x="${sp.x}" y="${sp.z+.45}" font-size="1.25" text-anchor="middle" fill="#111" font-weight="700">${esc(cat)}</text>`;
+  }
+  $('heat').innerHTML = s;
+}
+function renderDash(){
+  const S = mixSample ? BASE : {scans:0,feedback:0,intent:{},why:{},miss:{},prob:{},sat:{}};
+  const intent = {}; for(const k in S.intent) intent[k]=[...S.intent[k]];
+  const why = {...S.why}, miss = {...S.miss}, prob = {...S.prob}, sat = {...S.sat};
+  let scans = S.scans, fbs = S.feedback, notFound = Object.values(S.miss).reduce((a,b)=>a+b,0);
+  const ev = [...live].sort((a,b)=>a.t-b.t);
+  for(const e of ev){
+    if(e.type==='scan') scans++;
+    if(e.type==='search'){ if(e.found && e.cat){ intent[e.cat] = intent[e.cat]||[0,0]; intent[e.cat][0]++; } else if(!e.found){ add(miss, e.q); notFound++; } }
+    if(e.type==='feedback'){ fbs++; (e.items||[]).forEach(i=>{ intent[i.cat]=intent[i.cat]||[0,0]; if(i.bought) intent[i.cat][1]++; else if(i.why) add(why,i.why); }); (e.probs||[]).forEach(p=>add(prob,p)); if(e.sat) add(sat,e.sat); (e.wants||[]).forEach(w=>add(miss,w)); }
+  }
+  const iRows = Object.entries(intent).map(([k,v])=>[k,v[0],v[1]]).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const iMax = Math.max(1,...iRows.map(r=>Math.max(r[1],r[2])));
+  const totS = iRows.reduce((a,r)=>a+r[1],0), totB = iRows.reduce((a,r)=>a+r[2],0);
+  const satN = Object.values(sat).reduce((a,b)=>a+b,0), satAvg = satN ? Object.entries(sat).reduce((a,[k,v])=>a+k*v,0)/satN : 0;
+  const gap = iRows.filter(r=>r[1]>=3).map(r=>[r[0], r[2]/r[1]]).sort((a,b)=>a[1]-b[1])[0];
+  $('headline').textContent = gap ? `${gap[0]}: ค้นหา 100 ครั้ง ซื้อจริงแค่ ${Math.round(gap[1]*100)} ครั้ง` : 'ลูกค้าตั้งใจซื้อ vs ซื้อจริง';
+  const users = new Set(ev.map(e=>e.sid)).size + (mixSample?S.scans:0), searches = ev.filter(e=>e.type==='search').length + (mixSample?Object.values(S.intent).reduce((a,v)=>a+v[0],0):0);
+  const K = [['คนที่เข้าใช้ (QR / NFC)', users],['จำนวนการค้นหา', searches],['ตอบแบบสอบถาม', fbs],['ค้นหาแล้วซื้อจริง', totS? Math.round(totB/totS*100)+'%':'–'],['หาไม่เจอ / อยากให้มี', notFound],['ความพึงพอใจเฉลี่ย', satAvg? satAvg.toFixed(1)+'/5':'–']];
+  $('kpis').innerHTML = K.map(k=>`<div class="kpi"><span class="small">${k[0]}</span><b>${esc(k[1])}</b></div>`).join('');
+  bars('b-intent', iRows, iMax, r=>r[1]? Math.round(r[2]/r[1]*100)+'%':'–');
+  const top = o => Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const w = top(why), m = top(miss), p = top(prob);
+  bars('b-why', w, Math.max(1,...w.map(r=>r[1])));
+  bars('b-miss', m, Math.max(1,...m.map(r=>r[1])));
+  bars('b-prob', p, Math.max(1,...p.map(r=>r[1])));
+  const sRows = [5,4,3,2,1].map(k=>[FACES[k-1][1]+' ('+k+')', sat[k]||0]);
+  bars('b-sat', sRows, Math.max(1,...sRows.map(r=>r[1])));
+  heat(intent);
+  const name = {scan:'เข้าใช้งาน (QR/NFC)', search:'ค้นหา', navigate:'นำทาง', compare:'เปรียบเทียบ', feedback:'ส่งแบบสอบถาม'};
+  const recent = ev.slice(-30).reverse();
+  if(recent.length) $('feed').innerHTML = recent.map(e=>`<div><span class="small">${new Date(e.t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'})} · ${esc(e.sid||'')}</span><br>${esc(name[e.type]||e.type)} ${e.q?'"'+esc(e.q)+'"'+(e.found?'':' (ไม่เจอ)'):''}${e.cat&&!e.q?esc(e.cat):''}${e.type==='feedback'?' · พอใจ '+esc(e.sat)+'/5':''}</div>`).join('');
+}
+
+/* ===================== VIEWS ===================== */
+let mapStarted = false;
+function go(){
+  const h = location.hash.slice(1);
+  view = h==='dashboard' ? 'dash' : h==='qr' ? 'qr' : 'app';
+  $('app').style.display = view==='app' ? 'flex' : 'none';
+  $('dash').style.display = view==='dash' ? 'block' : 'none';
+  $('qrv').style.display = view==='qr' ? 'block' : 'none';
+  if(view==='dash'){ $('mixAll').classList.toggle('on',mixSample); $('mixLive').classList.toggle('on',!mixSample); renderDash(); startPull(); }
+  if(view==='app' && !mapStarted){ mapStarted = true;
+    const fonts = document.fonts?.load ? document.fonts.load('700 40px "IBM Plex Sans Thai"').catch(()=>{}) : Promise.resolve();
+    Promise.race([fonts, new Promise(r=>setTimeout(r,2500))]).then(initMap); }
+  if(view==='qr' && !$('qrbox').firstChild && window.QRCode){ new QRCode($('qrbox'), {text: APP_URL, width:240, height:240}); }
+}
+addEventListener('hashchange', go);
+homeSheet();
+go();
+}
+</script>
+</body>
+</html>
